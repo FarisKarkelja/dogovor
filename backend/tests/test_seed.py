@@ -1,0 +1,248 @@
+import pytest
+from sqlalchemy import delete, func, select, text, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+import seed
+from app.database import engine
+from app.models import Base, Client, Note, Project, Request, Tag, User, request_tags
+from records import new_client, new_note, new_project, new_request, new_tag, new_user
+from safety import require_test_database
+
+# The table under "Demo data" in the Phase 2 spec.
+LEJLA = {"clients": 3, "projects": 4, "requests": 8, "notes": 6, "tags": 5, "request_tags": 10}
+MARKO = {"clients": 1, "projects": 1, "requests": 3, "notes": 2, "tags": 2, "request_tags": 2}
+TOTAL = {
+    "users": 2,
+    "clients": 4,
+    "projects": 5,
+    "requests": 11,
+    "notes": 8,
+    "tags": 7,
+    "request_tags": 12,
+}
+
+is_overdue = (Request.due_date < func.current_date()) & (Request.status != "done")
+
+
+def all_rows(session):
+    """Every row of every table, with all its values."""
+    return {
+        table.name: {tuple(row) for row in session.execute(select(table))}
+        for table in Base.metadata.sorted_tables
+    }
+
+
+def row_counts(session):
+    return {name: len(rows) for name, rows in all_rows(session).items()}
+
+
+def owned_by(session, email):
+    """Count one freelancer's records, following the foreign keys in the database."""
+
+    def count(query):
+        return session.scalar(query.where(User.email == email))
+
+    links = select(func.count()).select_from(request_tags)
+    links = links.join(Request, Request.id == request_tags.c.request_id)
+    return {
+        "clients": count(select(func.count(Client.id)).join(Client.user)),
+        "projects": count(select(func.count(Project.id)).join(Project.client).join(Client.user)),
+        "requests": count(
+            select(func.count(Request.id))
+            .join(Request.project)
+            .join(Project.client)
+            .join(Client.user)
+        ),
+        "notes": count(
+            select(func.count(Note.id)).join(Note.project).join(Project.client).join(Client.user)
+        ),
+        "tags": count(select(func.count(Tag.id)).join(Tag.user)),
+        "request_tags": count(
+            links.join(Request.project).join(Project.client).join(Client.user)
+        ),
+    }
+
+
+def add_other_user(session, email):
+    """Another freelancer with one record in every table."""
+    user = new_user(email=email, name="Lejla Demo")  # the same name as a demo user
+    project = new_project(client=new_client(user=user))
+    session.add(new_request(project=project, tags=[new_tag(user=user)]))
+    session.add(new_note(project=project))
+    session.flush()
+
+
+def test_counts_match_the_spec(session):
+    created = seed.seed(session)
+
+    assert owned_by(session, "lejla.demo@example.com") == LEJLA
+    assert owned_by(session, "marko.demo@example.com") == MARKO
+    assert row_counts(session) == TOTAL
+    assert created == TOTAL
+
+
+def test_second_run_starts_again_with_the_same_data(session):
+    seed.seed(session)
+    session.execute(update(Client).values(name="Changed"))
+    session.execute(delete(Note))
+    project_id = session.scalar(select(func.min(Project.id)))
+    session.add(new_request(project_id=project_id, title="Added by hand"))
+    session.flush()
+
+    seed.seed(session)
+
+    assert row_counts(session) == TOTAL
+    assert "Changed" not in session.scalars(select(Client.name)).all()
+    assert "Added by hand" not in session.scalars(select(Request.title)).all()
+
+
+def test_only_the_two_demo_users_are_deleted(session):
+    add_other_user(session, "other@example.com")
+    add_other_user(session, "not.lejla.demo@example.com")
+    before = all_rows(session)
+    assert all(len(rows) == 2 for rows in before.values())
+
+    seed.seed(session)
+    seed.seed(session)
+
+    after = all_rows(session)
+    for table, rows in before.items():
+        assert rows <= after[table]  # every row is still there, with the same values
+        assert len(after[table]) == len(rows) + TOTAL[table]
+
+
+def test_overdue_requests(session):
+    seed.seed(session)
+
+    overdue = (
+        select(User.email, func.count())
+        .select_from(Request)
+        .join(Request.project)
+        .join(Project.client)
+        .join(Client.user)
+        .where(is_overdue)
+        .group_by(User.email)
+    )
+    assert dict(session.execute(overdue).all()) == {
+        "lejla.demo@example.com": 3,
+        "marko.demo@example.com": 1,
+    }
+
+
+def test_requests_cover_every_case(session):
+    seed.seed(session)
+
+    assert set(session.scalars(select(Request.status))) == {"open", "in_progress", "done"}
+    assert set(session.scalars(select(Request.priority))) == {"low", "medium", "high"}
+    assert session.scalars(select(Request).where(Request.due_date.is_(None))).all()
+    done_late = (Request.status == "done") & (Request.due_date < func.current_date())
+    assert session.scalars(select(Request).where(done_late)).all()
+
+
+def test_every_note_has_a_different_date_and_none_is_in_the_future(session):
+    seed.seed(session)
+
+    dates = session.scalars(select(Note.agreed_on)).all()
+    assert len(set(dates)) == len(dates) == 8
+    assert max(dates) <= session.scalar(select(func.current_date()))
+
+
+def test_one_note_is_about_the_menu(session):
+    seed.seed(session)
+
+    notes = session.scalars(select(Note.content)).all()
+    assert any("the menu page shows" in note for note in notes)
+
+
+def test_tags_and_links(session):
+    seed.seed(session)
+
+    def used_more_than_once(column):
+        return len(session.scalars(select(column).group_by(column).having(func.count() > 1)).all())
+
+    assert used_more_than_once(request_tags.c.request_id) == 3
+    assert used_more_than_once(request_tags.c.tag_id) == 5
+    for email in ["lejla.demo@example.com", "marko.demo@example.com"]:
+        tags = session.scalars(select(Tag.name).join(Tag.user).where(User.email == email)).all()
+        assert {"Bug", "Design"} <= set(tags)
+
+
+def test_no_link_joins_two_freelancers(session):
+    seed.seed(session)
+
+    owners = (
+        select(Client.user_id, Tag.user_id)
+        .select_from(request_tags)
+        .join(Request, Request.id == request_tags.c.request_id)
+        .join(Request.project)
+        .join(Project.client)
+        .join(Tag, Tag.id == request_tags.c.tag_id)
+    )
+    assert all(client_owner == tag_owner for client_owner, tag_owner in session.execute(owners))
+
+
+def test_no_real_addresses_and_no_login(session):
+    seed.seed(session)
+
+    emails = session.scalars(select(User.email)).all()
+    emails += session.scalars(select(Client.email).where(Client.email.is_not(None))).all()
+    assert all(email.endswith("@example.com") for email in emails)
+    assert set(session.scalars(select(User.password_hash))) == {"placeholder-not-a-hash"}
+
+
+def test_dates_follow_the_database_not_python(session):
+    # These two time zones are 26 hours apart, so they never have the same date.
+    # Python's date can match only one of them.
+    days_ago = {}
+    for zone in ["Etc/GMT+12", "Pacific/Kiritimati"]:
+        session.execute(text(f"SET LOCAL TIME ZONE '{zone}'"))
+        seed.seed(session)
+        today = session.scalar(select(func.current_date()))
+        dates = [*session.scalars(select(Note.agreed_on)), *session.scalars(select(Request.due_date))]
+        days_ago[zone] = sorted((today - date).days for date in dates if date)
+
+    assert days_ago["Etc/GMT+12"] == days_ago["Pacific/Kiritimati"]
+
+
+@pytest.fixture
+def real_commits(migrated_database):
+    """For tests of the command itself, which commits. Empties the test database afterwards."""
+    yield
+    require_test_database(engine.url)
+    with Session(engine) as session, session.begin():
+        session.execute(delete(User))
+
+
+def test_command_saves_the_data_and_prints_the_counts(real_commits, capsys):
+    seed.main()
+
+    with Session(engine) as session:
+        assert row_counts(session) == TOTAL
+    output = capsys.readouterr().out
+    for table, count in TOTAL.items():
+        assert f"  {table}: {count}\n" in output
+
+
+def test_failure_halfway_changes_nothing(real_commits, monkeypatch):
+    seed.main()
+    with Session(engine) as session, session.begin():
+        add_other_user(session, "other@example.com")
+        session.execute(update(Client).values(company="Changed by hand"))
+    with Session(engine) as session:
+        before = all_rows(session)
+
+    build_marko = seed.build_marko
+
+    def build_marko_with_a_bad_note(day):
+        user = build_marko(day)
+        user.clients[0].projects[0].notes[0].content = ""  # the database refuses this
+        return user
+
+    # Notes are saved after users, clients and projects, so part of the work is already done.
+    monkeypatch.setattr(seed, "build_marko", build_marko_with_a_bad_note)
+    with pytest.raises(IntegrityError, match="ck_notes_content_not_blank"):
+        seed.main()
+
+    with Session(engine) as session:
+        assert all_rows(session) == before

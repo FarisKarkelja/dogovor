@@ -47,25 +47,30 @@ Run these in PowerShell, in the folder shown. The first-time setup, including th
 |---|---|---|
 | Install the backend | `backend/` | `.\.venv\Scripts\python -m pip install -r requirements.txt` |
 | Run the backend | `backend/` | `.\.venv\Scripts\python run.py` |
+| Create or update the tables | `backend/` | `.\.venv\Scripts\python -m alembic upgrade head` |
+| Go back one migration | `backend/` | `.\.venv\Scripts\python -m alembic downgrade -1` |
+| Create a migration, with the next number | `backend/` | `.\.venv\Scripts\python -m alembic revision --autogenerate --rev-id 0003 -m "short description"` |
+| Add or reset the demo data | `backend/` | `.\.venv\Scripts\python seed.py` |
 | Run all tests | `backend/` | `.\.venv\Scripts\python -m pytest` |
 | Run a single test | `backend/` | `.\.venv\Scripts\python -m pytest tests/test_health.py::test_health_when_database_answers` |
 | Install the frontend | `frontend/` | `npm ci` |
 | Run the frontend | `frontend/` | `npm run dev` |
 | Build the frontend | `frontend/` | `npm run build` |
 
-There is no migrate command yet. Phase 2 adds Alembic and records the command here.
+The migration and seed commands use the development database. A downgrade deletes tables with all their data, so ask the user first.
 
 ## Architecture
 
 The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) over one PostgreSQL database.
 
-- **Data model:** a freelancer (`users`) has clients, a client has projects, and a project has requests and notes. Requests and tags are many-to-many through `request_tags`.
+- **Data model:** a freelancer (`users`) has clients and tags, a client has projects, and a project has requests and notes. Requests and tags are many-to-many through `request_tags`.
 - **"Request" means a change request** from a client, not an HTTP request.
 - **Several ways in, one ownership rule:** the web app, the weekly n8n email, the MCP server and the Ask page all use the same records. Each one must limit results to a single freelancer. Requests and notes sit two levels below the client, so check ownership through project and client.
 
 ## Rules that are easy to break
 
 - Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
+- A request and its tags must belong to the same freelancer. The database does not check this, so the backend must.
 - Overdue is calculated from the due date and status. Never store it or add it as a status.
 - Change the schema only through Alembic migrations, each with a working downgrade.
 - Tests use the separate PostgreSQL test database, never SQLite or the development database. Gemini is always mocked.

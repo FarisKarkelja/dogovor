@@ -2,9 +2,9 @@
 
 Dogovor (Bosnian for "agreement") will be a client log for freelance web developers. It is a university course project.
 
-**What works now:** the skeleton. A FastAPI backend, a PostgreSQL database and a React page that shows whether the API and database are running.
+**What works now:** a FastAPI backend, a PostgreSQL database with all its tables and demo data, and a React page that shows whether the API and database are running.
 
-**What is planned:** login, clients, projects, change requests, notes and more. None of it exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
+**What is planned:** login, pages for clients, projects, change requests and notes, and more. None of it exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
 
 > **Demo data only.** Use only invented names, emails and notes. Never enter real client data.
 
@@ -79,7 +79,29 @@ Replace `your-password` in **both** database lines with the `dogovor` password, 
 
 The `.env` file holds your password. Git ignores it, so never commit it or share it.
 
-## 5. Set up the frontend
+## 5. Create the tables and demo data
+
+You are still in the `backend` folder. Create the tables first:
+
+```powershell
+.\.venv\Scripts\python -m alembic upgrade head
+```
+
+You should see `Running upgrade` twice. If you do not see it, the tables were already there.
+
+Then add the demo data:
+
+```powershell
+.\.venv\Scripts\python seed.py
+```
+
+You should see `Demo data created:` and the number of records in each table.
+
+- The data is invented: two demo users with clients, projects, change requests, notes and tags. Use this database only for demo data.
+- Running the second command again replaces the two demo users and everything under them, including your changes. Other users are not touched.
+- Nobody can log in as a demo user yet.
+
+## 6. Set up the frontend
 
 You are still in the `backend` folder, so move to `frontend`:
 
@@ -93,7 +115,7 @@ You should see a line that starts with `added`. This `.env` file needs no change
 
 If PowerShell says that running scripts is disabled, write `npm.cmd` instead of `npm` in every command, for example `npm.cmd ci`.
 
-## 6. Run the app
+## 7. Run the app
 
 Use two PowerShell windows, both starting in the project folder.
 
@@ -127,7 +149,7 @@ You should see `200 OK` and `{"status":"ok","database":"ok"}`.
 
 **To stop the app,** press Ctrl+C in each window. If you see `Terminate batch job (Y/N)?`, type `Y` and press Enter.
 
-## 7. Run the tests
+## 8. Run the tests
 
 The app does not have to be running. From the project folder:
 
@@ -136,7 +158,7 @@ cd backend
 .\.venv\Scripts\python -m pytest
 ```
 
-The last line should say that every test passed, for example `11 passed`. The tests use only `dogovor_test`, never your development database.
+The last line should say that every test passed, for example `149 passed`. The tests use only `dogovor_test`, never your development database.
 
 To run a single test:
 
@@ -159,8 +181,9 @@ You should see `built in` and a time.
 
 | What you see | What to do |
 |---|---|
-| The page says **API unreachable** | Start the backend (step 6, window 1), then click "Try again". |
+| The page says **API unreachable** | Start the backend (step 7, window 1), then click "Try again". |
 | The page says **Database unavailable** | Check the password in `backend/.env`, then restart the backend. Also check that the `postgresql-x64-18` service is running: `Get-Service postgresql-x64-18`. |
 | `Field required` when the backend starts | The variable named above that message is missing from `backend/.env`. Compare the file with `backend/.env.example`. |
+| `relation "users" does not exist`, or the same with another table | The tables are missing. Run the first command in step 5. |
 | `Port 5173 is already in use` | The frontend is already running in another window. Stop it there. |
 | `Tests refuse to run` | `TEST_DATABASE_URL` in `backend/.env` must end in `dogovor_test`. |

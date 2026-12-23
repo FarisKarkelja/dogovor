@@ -62,14 +62,14 @@ Stop the running app first, so the ports are free. Clone the branch from the loc
 
 The user pushes the branch and creates the pull request.
 
-- [ ] The backend test job is green.
-- [ ] The frontend build job is green.
+- [x] The backend test job is green.
+- [x] The frontend build job is green.
 
 ## Phase 1 is done when
 
 - [x] Mission, tech stack, roadmap and `CLAUDE.md` are committed (part 1a).
 - [x] FastAPI, React and PostgreSQL run locally.
 - [x] The health endpoint answers.
-- [ ] The pull request for 1b is merged.
+- [x] The pull request for 1b is merged.
 
 After the merge, 1b is marked ✅ in `roadmap.md` on the next branch, never directly on main.

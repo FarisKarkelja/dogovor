@@ -53,6 +53,10 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 - There are two databases: one for development and a separate one for tests.
 - All schema changes are made only through Alembic migrations, never by hand.
 - Every migration has a working downgrade, checked by upgrading, downgrading and upgrading again on the test database.
+- Primary keys are integers created by PostgreSQL.
+- Deleting a record deletes everything under it, with `ON DELETE CASCADE`.
+- CHECK constraints refuse blank text, uppercase emails and unknown status or priority values. PostgreSQL enum types are not used.
+- The full design is in the [Phase 2 spec](2026-12-23-database-schema/requirements.md).
 - DBeaver is used only to view and check the database.
 - `psql` is not on PATH, so run instructions use its full path: `C:\Program Files\PostgreSQL\18\bin\psql.exe`.
 
@@ -130,7 +134,6 @@ The README has clear steps to run everything locally. It starts in Phase 1b, is 
 
 | Decision | Decide in |
 |---|---|
-| Exact columns, types, keys and constraints, the priority values, and what happens to related records on delete | Phase 2 spec |
 | How n8n runs locally, and how it logs in for a weekly job when tokens last 8 hours | Phase 6 spec |
 | Whether the weekly email covers one freelancer or all of them, and whether "open" includes requests in progress | Phase 6 spec |
 | How the MCP server runs, and how it proves which freelancer it acts for | Phase 7 spec |

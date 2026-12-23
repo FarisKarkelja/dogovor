@@ -17,7 +17,7 @@ A freelancer registers, logs in, and creates, reads, updates and deletes their o
 
 - Each freelancer has **clients**, each client has **projects**, and each project has **change requests** and **notes**.
 - A **change request** has a title, description, status, priority and an optional due date.
-- A **note** is free text that records what was agreed with the client.
+- A **note** has free text that records what was agreed with the client, and the date of the agreement.
 - A request can have several **tags**, and a tag can be reused on many requests.
 
 Request statuses are **open** (the default), **in progress** and **done**.
