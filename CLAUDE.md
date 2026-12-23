@@ -1,0 +1,66 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Read first
+
+Before any work, read specs/mission.md, specs/tech-stack.md and specs/roadmap.md. Do not add, swap or remove libraries or tools unless tech-stack.md is updated first with the user's agreement.
+
+## Git rules
+
+- You may create and switch branches.
+- When you think something is finished, stop. Tell me what changed, ask if
+  I want to commit, and suggest two or three short commit messages. I can
+  pick one, change it or write my own.
+- Commit only after I approve, with exactly the message I approved. One
+  approval is for one commit. This applies in every mode.
+- Never push, and never create or merge a pull request. I do that.
+- Never commit on main and never merge branches locally.
+- Approving a plan or spec is not approval to commit.
+- Ask before any command that rewrites history or discards work, such as
+  amend, reset, rebase, or deleting a branch.
+
+## Project
+
+Dogovor is a client log for freelance web developers, built as a university course project in 10 fixed phases. The specs are the source of truth:
+
+- `specs/mission.md`: what the app does, its principles and what is out of scope
+- `specs/tech-stack.md`: the technical decisions and rules for each area, and the open decisions
+- `specs/roadmap.md`: the phases, their "done when" conditions and the status table
+
+If a task conflicts with a spec, say so and ask. Do not quietly change either one.
+
+## Working on a phase
+
+1. Find the current part in the status table in `specs/roadmap.md`. Do not start work that belongs to a later phase.
+2. Work from that phase's folder, `specs/YYYY-MM-DD-feature-name/`. If it does not exist yet, ask the user about the feature spec before writing it, then write `requirements.md`, `plan.md` and `validation.md`. Do not write code until the user approves the spec.
+3. Check "Open decisions" in `specs/tech-stack.md`. Ask the user about any that are due in this phase instead of choosing an answer.
+4. Use one branch per part, named like `feature/phase-1b-skeleton`, and one commit per task group in `plan.md`.
+5. Go through `validation.md` before calling the part done.
+6. When the part is done, stop, list the commits and tell the user how to test it.
+
+## Commands
+
+There is no code yet, so there are no commands. Phase 1b adds the commands to install, run, migrate and test the app, including how to run a single test. Record them here at that point.
+
+## Architecture
+
+The code is planned as a FastAPI backend (`backend/`) and a React frontend (`frontend/`) over one PostgreSQL database.
+
+- **Data model:** a freelancer (`users`) has clients, a client has projects, and a project has requests and notes. Requests and tags are many-to-many through `request_tags`.
+- **"Request" means a change request** from a client, not an HTTP request.
+- **Several ways in, one ownership rule:** the web app, the weekly n8n email, the MCP server and the Ask page all use the same records. Each one must limit results to a single freelancer. Requests and notes sit two levels below the client, so check ownership through project and client.
+
+## Rules that are easy to break
+
+- Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
+- Overdue is calculated from the due date and status. Never store it or add it as a status.
+- Change the schema only through Alembic migrations, each with a working downgrade.
+- Tests use the separate PostgreSQL test database, never SQLite or the development database. Gemini is always mocked.
+- PostgreSQL 18 runs directly on Windows, not in Docker. `psql` is not on PATH: use `C:\Program Files\PostgreSQL\18\bin\psql.exe`.
+- All frontend API calls go in `services/api.js`.
+- On the Ask page, the backend builds the source list from the retrieved records, never from the model's text.
+- Do not use pgvector, a separate vector database, or any feature that ties the app to one hosting provider.
+- Never read, print or commit `.env` files.
+- Never ask the user to paste a secret. Tell them which `.env` variable to set.
+- Use invented demo data in seeds, tests and examples, never real client data.

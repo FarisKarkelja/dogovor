@@ -1,0 +1,4 @@
+# Local secrets: ignore env files everywhere, keep the examples
+.env
+.env.*
+!.env.example
