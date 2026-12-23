@@ -8,8 +8,8 @@ There are 10 phases, in a fixed order set by the course.
 
 | Part | Name | Status |
 |---|---|---|
-| 1a | Constitution | In progress |
-| 1b | Skeleton | Not started |
+| 1a | Constitution | ✅ Done |
+| 1b | Skeleton | In progress |
 | 2 | Database schema | Not started |
 | 3a | Authentication API | Not started |
 | 3b | Authentication pages | Not started |
