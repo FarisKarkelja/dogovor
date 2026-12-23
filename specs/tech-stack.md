@@ -1,0 +1,137 @@
+# Tech stack
+
+These decisions apply to every phase. Changing one means changing this file first.
+
+## Overview
+
+| Area | Decision |
+|---|---|
+| Backend | Python 3.14, FastAPI, SQLAlchemy 2 (synchronous), Pydantic 2, psycopg 3 |
+| Migrations | Alembic |
+| Frontend | React with Vite, JavaScript, React Router, Zustand, Tailwind CSS |
+| Database | PostgreSQL 18 |
+| Login | JWT access tokens (PyJWT), Argon2 password hashes |
+| Tests | pytest |
+| Automation | n8n |
+| MCP server | Official MCP Python SDK |
+| Ask page (RAG) | Google Gemini API for answers and embeddings |
+| CI/CD | GitHub Actions |
+| Infrastructure | Terraform; the hosting provider is an open decision |
+
+Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.github/workflows/`.
+
+## Backend
+
+- Responses are JSON with meaningful status codes:
+
+| Code | Used for |
+|---|---|
+| 200 | Successful read or update |
+| 201 | Record created |
+| 204 | Record deleted, no body |
+| 401 | Missing, invalid or expired login |
+| 404 | Record does not exist, or belongs to another freelancer |
+| 409 | Conflict, such as an email that is already registered |
+| 422 | Validation error |
+
+- Another freelancer's record returns 404 and not 403, so the API does not reveal that it exists.
+- CORS allows only the frontend addresses listed in an environment variable.
+- Python packages are listed in `requirements.txt`.
+
+## Frontend
+
+- All API calls are in one file, `services/api.js`.
+- Every screen that loads or saves data has loading and error states.
+- Layouts are built for mobile first, then widened for desktop.
+- Text entered by users is never rendered as raw HTML.
+
+## Database
+
+- Local development uses PostgreSQL 18 installed on Windows, without Docker.
+- There are two databases: one for development and a separate one for tests.
+- All schema changes are made only through Alembic migrations, never by hand.
+- Every migration has a working downgrade, checked by upgrading, downgrading and upgrading again on the test database.
+- DBeaver is used only to view and check the database.
+- `psql` is not on PATH, so run instructions use its full path: `C:\Program Files\PostgreSQL\18\bin\psql.exe`.
+
+## Login and passwords
+
+- The API returns a JWT access token, and the frontend sends it in the `Authorization` header.
+- The token expires after 8 hours. There are no refresh tokens.
+- Logging out deletes the token in the frontend.
+- The JWT secret comes from an environment variable.
+- Passwords are hashed with Argon2 and are never stored or logged in plain text.
+
+## Tests
+
+- Every phase that adds backend logic adds pytest tests for:
+  - success cases
+  - validation errors
+  - missing or invalid login
+  - another freelancer cannot see or change this data
+- Tests run on the PostgreSQL test database, never on SQLite or the development database.
+- Gemini is mocked, so tests need no API key or internet.
+- MCP tools and the RAG search logic are tested too.
+- The UI is checked by hand on desktop and mobile, using the phase's `validation.md`.
+- There are no end-to-end tests. A few Vitest tests for the auth store and `services/api.js` are optional in Phase 10.
+
+## Automation (n8n)
+
+- The workflow emails a weekly summary of open and overdue requests.
+- Its export is committed to the repo without secrets.
+
+## MCP server
+
+- It has at least 3 tools, and at least 1 of them writes data.
+- It lets an agent list, create and update requests, and search notes.
+- It follows the same ownership rules as the API.
+
+## Ask page (RAG)
+
+- The Gemini API free tier provides both answers and embeddings, with one API key in a backend environment variable.
+- Model names are configurable through environment variables.
+- Embeddings are stored in our own PostgreSQL, in a plain array column. Similarity is computed in Python.
+- There is no pgvector and no separate vector database, because the data is small.
+- Search covers only the logged-in user's notes and requests.
+- The backend builds the source list from the retrieved records, never from text the model writes.
+- If nothing relevant is found, the page says so.
+- If Gemini is unavailable, the page still shows the matching sources with a clear message.
+- Only demo data is used, never real client data, because Google may use free tier content to improve its products.
+
+## CI/CD and hosting
+
+- From Phase 1b, GitHub Actions runs the tests on every pull request, using a temporary PostgreSQL 18 database on GitHub's machines.
+- From Phase 9, every merge to main is deployed, but only if the tests pass. A health endpoint is checked after each deployment.
+- The app is live on a public URL, with its infrastructure in Terraform.
+- Nothing may depend on a feature that works with only one hosting provider.
+
+## Configuration and secrets
+
+- All URLs, ports and secrets are read from environment variables, from Phase 1b on.
+- Local secrets are in `.env` files, which are in `.gitignore`.
+- Only `.env.example` files with placeholder values are committed.
+- Once the app is deployed, secrets are in the hosting and GitHub Actions secret settings.
+- Never commit an API key, password or connection string, and never ask anyone to paste one.
+- Frontend variables that start with `VITE_` are visible in the browser, so they never hold secrets.
+
+## Run instructions
+
+The README has clear steps to run everything locally. It starts in Phase 1b, is updated whenever a phase changes how the app runs, and is completed in Phase 10. By then it must include:
+
+- the live URL
+- how to run the app locally
+- how to run the tests
+- how to connect the MCP server
+
+## Open decisions
+
+| Decision | Decide in |
+|---|---|
+| Exact columns, types, keys and constraints, the priority values, and what happens to related records on delete | Phase 2 spec |
+| How n8n runs locally, and how it logs in for a weekly job when tokens last 8 hours | Phase 6 spec |
+| Whether the weekly email covers one freelancer or all of them, and whether "open" includes requests in progress | Phase 6 spec |
+| How the MCP server runs, and how it proves which freelancer it acts for | Phase 7 spec |
+| Exact Gemini model names, confirmed in the current docs | Phase 8 spec |
+| How matching sources are found when Gemini is unavailable and cannot create an embedding for the question | Phase 8 spec |
+| Hosting provider, which must support PostgreSQL 18 and Terraform | Before the Phase 9 spec |
+| Where n8n runs once the app is live | Before the Phase 9 spec |
