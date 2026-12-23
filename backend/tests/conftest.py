@@ -2,15 +2,20 @@ import os
 from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.orm import Session
 
 from safety import require_test_database
+
+BACKEND = Path(__file__).resolve().parents[1]
 
 
 class DatabaseForTests(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[1] / ".env",
+        env_file=BACKEND / ".env",
         extra="ignore",
         hide_input_in_errors=True,
     )
@@ -28,9 +33,30 @@ os.environ["CORS_ORIGINS"] = "http://first.example, http://second.example"
 os.environ["API_HOST"] = "127.0.0.1"
 os.environ["API_PORT"] = "8000"
 
+from app.database import engine  # noqa: E402
 from app.main import app  # noqa: E402
 
 
 @pytest.fixture
 def client():
     return TestClient(app)
+
+
+@pytest.fixture(scope="session")
+def migrated_database():
+    """Rebuild the test database once per run, so it never has an old schema."""
+    require_test_database(engine.url)  # the downgrade deletes every table
+    config = Config(BACKEND / "alembic.ini")
+    command.downgrade(config, "base")
+    command.upgrade(config, "head")
+    return config
+
+
+@pytest.fixture
+def session(migrated_database):
+    """A database session whose changes are undone after the test, even after a commit."""
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        with Session(connection, join_transaction_mode="create_savepoint") as session:
+            yield session
+        transaction.rollback()
