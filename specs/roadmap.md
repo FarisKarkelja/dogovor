@@ -9,8 +9,8 @@ There are 10 phases, in a fixed order set by the course.
 | Part | Name | Status |
 |---|---|---|
 | 1a | Constitution | ✅ Done |
-| 1b | Skeleton | In progress |
-| 2 | Database schema | Not started |
+| 1b | Skeleton | ✅ Done |
+| 2 | Database schema | In progress |
 | 3a | Authentication API | Not started |
 | 3b | Authentication pages | Not started |
 | 4 | Core backend | Not started |
@@ -64,17 +64,26 @@ Exact columns, types, keys and constraints are decided in this phase's spec.
 - **3a. API:** register, log in and protected routes.
 - **3b. Pages:** register and login pages, logout and protected pages.
 
+Decided in the Phase 2 spec:
+
+- Registration also asks for a name.
+- The seed creates a real Argon2 hash from a demo password in an environment variable. The password is never written in the code, the README or Git. If the variable is missing, the seed stops with a clear message.
+
 ### 4. Core backend
 
 **Done when:** CRUD endpoints for clients, projects, requests, notes and tags are validated and tested, including tests that one user can never read or change another user's data.
 
 Suggested split: clients and projects; then requests, tags and notes.
 
+Decided in the Phase 2 spec: the backend checks that a request and its tags belong to the same freelancer, with a test.
+
 ### 5. Core frontend
 
 **Done when:** React pages for all of these entities work through the API, with loading and error states, on mobile and desktop.
 
 Suggested split: layout, clients and projects; then requests, tags and notes.
+
+Decided in the Phase 2 spec: before deleting a client or project, the UI asks for confirmation and says that everything under it is deleted permanently.
 
 ### 6. Automation (n8n)
 
