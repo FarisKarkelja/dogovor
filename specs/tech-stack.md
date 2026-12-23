@@ -6,12 +6,12 @@ These decisions apply to every phase. Changing one means changing this file firs
 
 | Area | Decision |
 |---|---|
-| Backend | Python 3.14, FastAPI, SQLAlchemy 2 (synchronous), Pydantic 2, psycopg 3 |
+| Backend | Python 3.14, FastAPI, uvicorn, SQLAlchemy 2 (synchronous), Pydantic 2, pydantic-settings, psycopg 3 |
 | Migrations | Alembic |
 | Frontend | React with Vite, JavaScript, React Router, Zustand, Tailwind CSS |
 | Database | PostgreSQL 18 |
 | Login | JWT access tokens (PyJWT), Argon2 password hashes |
-| Tests | pytest |
+| Tests | pytest, httpx2 (needed by FastAPI's test client) |
 | Automation | n8n |
 | MCP server | Official MCP Python SDK |
 | Ask page (RAG) | Google Gemini API for answers and embeddings |
@@ -22,6 +22,7 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 
 ## Backend
 
+- Every API endpoint is under the `/api` prefix, for example `/api/clients`.
 - Responses are JSON with meaningful status codes:
 
 | Code | Used for |
@@ -33,6 +34,7 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 | 404 | Record does not exist, or belongs to another freelancer |
 | 409 | Conflict, such as an email that is already registered |
 | 422 | Validation error |
+| 503 | Database unavailable, health endpoint only |
 
 - Another freelancer's record returns 404 and not 403, so the API does not reveal that it exists.
 - CORS allows only the frontend addresses listed in an environment variable.
@@ -70,6 +72,7 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
   - missing or invalid login
   - another freelancer cannot see or change this data
 - Tests run on the PostgreSQL test database, never on SQLite or the development database.
+- Tests refuse to run if the test database name does not end in `_test`.
 - Gemini is mocked, so tests need no API key or internet.
 - MCP tools and the RAG search logic are tested too.
 - The UI is checked by hand on desktop and mobile, using the phase's `validation.md`.
@@ -100,7 +103,7 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 
 ## CI/CD and hosting
 
-- From Phase 1b, GitHub Actions runs the tests on every pull request, using a temporary PostgreSQL 18 database on GitHub's machines.
+- From Phase 1b, GitHub Actions runs the tests on every pull request, using a temporary PostgreSQL 18 database on GitHub's machines. It also builds the frontend.
 - From Phase 9, every merge to main is deployed, but only if the tests pass. A health endpoint is checked after each deployment.
 - The app is live on a public URL, with its infrastructure in Terraform.
 - Nothing may depend on a feature that works with only one hosting provider.

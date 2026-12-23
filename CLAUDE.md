@@ -41,11 +41,23 @@ If a task conflicts with a spec, say so and ask. Do not quietly change either on
 
 ## Commands
 
-There is no code yet, so there are no commands. Phase 1b adds the commands to install, run, migrate and test the app, including how to run a single test. Record them here at that point.
+Run these in PowerShell, in the folder shown. The first-time setup, including the databases and `.env` files, is in `README.md`.
+
+| Task | Folder | Command |
+|---|---|---|
+| Install the backend | `backend/` | `.\.venv\Scripts\python -m pip install -r requirements.txt` |
+| Run the backend | `backend/` | `.\.venv\Scripts\python run.py` |
+| Run all tests | `backend/` | `.\.venv\Scripts\python -m pytest` |
+| Run a single test | `backend/` | `.\.venv\Scripts\python -m pytest tests/test_health.py::test_health_when_database_answers` |
+| Install the frontend | `frontend/` | `npm ci` |
+| Run the frontend | `frontend/` | `npm run dev` |
+| Build the frontend | `frontend/` | `npm run build` |
+
+There is no migrate command yet. Phase 2 adds Alembic and records the command here.
 
 ## Architecture
 
-The code is planned as a FastAPI backend (`backend/`) and a React frontend (`frontend/`) over one PostgreSQL database.
+The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) over one PostgreSQL database.
 
 - **Data model:** a freelancer (`users`) has clients, a client has projects, and a project has requests and notes. Requests and tags are many-to-many through `request_tags`.
 - **"Request" means a change request** from a client, not an HTTP request.

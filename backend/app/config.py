@@ -1,0 +1,25 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE,
+        extra="ignore",  # .env also has TEST_DATABASE_URL, which the app never uses
+        hide_input_in_errors=True,  # error messages must not show passwords
+    )
+
+    database_url: str
+    cors_origins: str
+    api_host: str
+    api_port: int
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+settings = Settings()

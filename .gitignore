@@ -2,3 +2,12 @@
 .env
 .env.*
 !.env.example
+
+# Python: virtual environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Node: installed packages and build output
+node_modules/
+dist/
