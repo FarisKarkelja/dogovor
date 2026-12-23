@@ -29,5 +29,16 @@ def test_migrations_go_up_down_and_up_again(migrated_database):
     assert set(inspect(engine).get_table_names()) == all_tables
 
 
+def test_second_migration_goes_down_and_up_again(migrated_database):
+    try:
+        command.downgrade(migrated_database, "0001")
+        tables = set(inspect(engine).get_table_names())
+        assert tables == {"alembic_version", "users", "clients", "projects"}
+    finally:
+        command.upgrade(migrated_database, "head")
+
+    assert set(inspect(engine).get_table_names()) == {"alembic_version", *Base.metadata.tables}
+
+
 def test_models_and_migrations_match(migrated_database):
     command.check(migrated_database)  # raises an error if they differ

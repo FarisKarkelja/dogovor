@@ -1,6 +1,6 @@
 """Valid example records. A test changes only the values that it is about."""
 
-from app.models import Client, Project, User
+from app.models import Client, Note, Project, Request, Tag, User
 
 
 def new_user(**values) -> User:
@@ -24,3 +24,24 @@ def new_project(**values) -> Project:
     if not values.keys() & {"client", "client_id"}:
         defaults["client"] = new_client()
     return Project(**defaults | values)
+
+
+def new_request(**values) -> Request:
+    defaults = {"title": "Change the menu", "description": "Add the summer dishes."}
+    if not values.keys() & {"project", "project_id"}:
+        defaults["project"] = new_project()
+    return Request(**defaults | values)
+
+
+def new_note(**values) -> Note:
+    defaults = {"content": "The menu changes twice a year."}
+    if not values.keys() & {"project", "project_id"}:
+        defaults["project"] = new_project()
+    return Note(**defaults | values)
+
+
+def new_tag(**values) -> Tag:
+    defaults = {"name": "Bug"}
+    if not values.keys() & {"user", "user_id"}:
+        defaults["user"] = new_user()
+    return Tag(**defaults | values)
