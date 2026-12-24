@@ -3,7 +3,7 @@
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from app.models import Client, Project, Request, Tag, User
+from app.models import Client, Note, Project, Request, Tag, User
 from app.services.errors import NotFound
 
 
@@ -53,6 +53,21 @@ def lock_request(session: Session, user: User, request_id: int) -> Request:
     if request is None:
         raise NotFound("Request not found.")
     return request
+
+
+def own_notes(user: User) -> Select[tuple[Note]]:
+    return select(Note).join(Note.project).join(Project.client).where(Client.user_id == user.id)
+
+
+def find_note(session: Session, user: User, note_id: int, lock: bool = False) -> Note:
+    """Lock the note before changing or deleting it. Its project and client are not locked."""
+    query = own_notes(user).where(Note.id == note_id)
+    if lock:
+        query = query.with_for_update(of=Note)
+    note = session.scalar(query)
+    if note is None:
+        raise NotFound("Note not found.")
+    return note
 
 
 def own_tags(user: User) -> Select[tuple[Tag]]:

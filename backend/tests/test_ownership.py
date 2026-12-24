@@ -30,6 +30,11 @@ ROUTES = {
     ("GET", "/api/requests/{request_id}"): None,
     ("PATCH", "/api/requests/{request_id}"): {"title": "Changed", "tag_ids": []},
     ("DELETE", "/api/requests/{request_id}"): None,
+    ("GET", "/api/projects/{project_id}/notes"): None,
+    ("POST", "/api/projects/{project_id}/notes"): {"content": "New note"},
+    ("GET", "/api/notes/{note_id}"): None,
+    ("PATCH", "/api/notes/{note_id}"): {"content": "Changed"},
+    ("DELETE", "/api/notes/{note_id}"): None,
     ("GET", "/api/tags"): None,
     ("POST", "/api/tags"): {"name": "New tag"},
     ("GET", "/api/tags/{tag_id}"): None,
@@ -52,6 +57,7 @@ def save_records(session, user):
         "client_id": client.id,
         "project_id": project.id,
         "request_id": project.requests[0].id,
+        "note_id": project.notes[0].id,
         "tag_id": tag.id,
     }
 
