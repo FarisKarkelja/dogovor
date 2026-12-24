@@ -11,8 +11,8 @@ There are 10 phases, in a fixed order set by the course.
 | 1a | Constitution | ✅ Done |
 | 1b | Skeleton | ✅ Done |
 | 2 | Database schema | ✅ Done |
-| 3 | Authentication | In progress |
-| 4 | Core backend | Not started |
+| 3 | Authentication | ✅ Done |
+| 4 | Core backend | In progress |
 | 5 | Core frontend | Not started |
 | 6 | Automation (n8n) | Not started |
 | 7 | MCP server | Not started |
@@ -80,6 +80,8 @@ Decided in the Phase 2 spec: the backend checks that a request and its tags belo
 
 Decided in the Phase 3 spec: every new route uses the shared login check, and CORS gets the methods for update and delete.
 
+Decided in the Phase 4 spec: `GET /api/requests` lists all own requests, with filters for status and overdue.
+
 ### 5. Core frontend
 
 **Done when:** React pages for all of these entities work through the API, with loading and error states, on mobile and desktop.
@@ -88,19 +90,31 @@ Suggested order: layout, clients and projects; then requests, tags and notes.
 
 Decided in the Phase 2 spec: before deleting a client or project, the UI asks for confirmation and says that everything under it is deleted permanently.
 
+Decided in the Phase 4 spec:
+
+- A form sends `null` for an empty optional field, not an empty text.
+- An answer to a delete has no body, but `services/api.js` now expects JSON in every answer.
+- `GET /api/requests` shows what is open and what is late in all projects.
+
 ### 6. Automation (n8n)
 
 **Done when:** the workflow emails the weekly summary of open and overdue requests, and its export is committed without secrets.
 
+Decided in the Phase 4 spec: `GET /api/requests` has filters for status and overdue. Whether "open" includes requests in progress is still an open decision.
+
 ### 7. MCP server
 
 **Done when:** an agent can list, create and update requests and search notes (at least 3 tools, at least 1 write).
+
+Decided in the Phase 4 spec: the MCP tools use the functions in `services/`, with the same schemas and the same ownership query.
 
 ### 8. RAG
 
 **Done when:** the Ask page answers from the user's own notes and requests and shows its sources.
 
 Suggested order: embeddings and search; then the Ask page.
+
+Decided in the Phase 4 spec: the search uses the shared ownership query. A request description and a note each have at most 5,000 characters.
 
 ### 9. Deployment and CI/CD
 
@@ -118,6 +132,8 @@ Decided in the Phase 3 spec:
 - The backend runs as one process, because the login attempt limit is in its memory.
 - Each login uses about 64 MB of memory for a moment, which matters on a small server.
 - The frontend hosting answers every page address with `index.html`, so a refresh on `/login` works.
+
+Decided in the Phase 4 spec: the time zone of the live database decides when a new day starts, for overdue and the default `agreed_on`.
 
 ### 10. Final polish
 

@@ -163,14 +163,14 @@ Stop the running app first, so the ports are free. Clone the branch from the loc
 
 The user pushes the branch and creates the pull request.
 
-- [ ] The backend test job is green, without any secret in GitHub.
-- [ ] The frontend build job is green.
+- [x] The backend test job is green, without any secret in GitHub.
+- [x] The frontend build job is green.
 
 ## Phase 3 is done when
 
 - [x] Register, log in and log out work.
 - [x] API routes and pages are protected.
 - [x] All tests pass.
-- [ ] The pull request is merged.
+- [x] The pull request is merged.
 
 After the merge, Phase 3 is marked ✅ in `roadmap.md` on the next branch, never directly on main.
