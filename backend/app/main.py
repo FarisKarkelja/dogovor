@@ -7,9 +7,13 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import auth
 from app.config import settings
 from app.database import engine
+from app.routers import auth
+from app.services.errors import Conflict, TooManyAttempts, WrongLogin
+
+# The services know nothing about HTTP, so their errors get a status code here.
+SERVICE_ERROR_CODES = {WrongLogin: 401, Conflict: 409, TooManyAttempts: 429}
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +40,15 @@ def invalid_data(request, error):
         for item in error.errors()
     ]
     return JSONResponse(status_code=422, content={"detail": detail})
+
+
+def service_error(request, error):
+    code = SERVICE_ERROR_CODES[type(error)]
+    return JSONResponse(status_code=code, content={"detail": str(error)})
+
+
+for error_class in SERVICE_ERROR_CODES:
+    app.add_exception_handler(error_class, service_error)
 
 
 @app.get("/api/health")

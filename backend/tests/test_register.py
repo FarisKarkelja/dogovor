@@ -14,10 +14,10 @@ from sqlalchemy import event, func, select
 from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
-from app.auth import NewUser
 from app.database import engine
 from app.main import app
 from app.models import User
+from app.schemas.auth import NewUser
 from app.security import password_matches
 from records import new_user
 
@@ -116,7 +116,7 @@ def test_two_registrations_at_the_same_moment(real_commits):
 
 def test_other_database_error_is_not_reported_as_a_used_email(api, monkeypatch):
     # Validation refuses a blank name, so only a changed model can reach this database rule.
-    monkeypatch.setattr("app.auth.User", lambda **values: User(**values | {"name": " "}))
+    monkeypatch.setattr("app.services.auth.User", lambda **values: User(**values | {"name": " "}))
 
     with pytest.raises(Exception) as caught:
         register(api)
