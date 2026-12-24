@@ -34,8 +34,8 @@ export function setUser(token, user) {
   if (getState().token === token) setState({ user })
 }
 
-export function clearNotice() {
-  setState({ notice: null })
+export function setNotice(notice) {
+  setState({ notice })
 }
 
 // Another tab can change the token. The old user is then removed with the old token.

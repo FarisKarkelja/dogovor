@@ -14,13 +14,13 @@ export async function getDatabaseStatus() {
   return database
 }
 
+export function register(name, email, password) {
+  return post('/api/auth/register', { name, email, password })
+}
+
 // Returns the token. A 401 is only a wrong email or password, not an ended session.
 export async function logIn(email, password) {
-  const { access_token } = await call('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
+  const { access_token } = await post('/api/auth/login', { email, password })
   return access_token
 }
 
@@ -41,8 +41,16 @@ async function callWithToken(path, options = {}) {
   }
 }
 
+function post(path, body) {
+  return call(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
 // Returns the JSON of a successful answer. Throws an error with a message for the user,
-// and with the status code if the API answered.
+// and with the status code if the API answered. A 422 also has the names of the wrong fields.
 async function call(path, options) {
   let response, answer
   try {
@@ -53,7 +61,10 @@ async function call(path, options) {
   }
   if (response.ok) return answer
 
-  // The detail of a 422 is a list, so the page writes its own message for that code.
-  const message = typeof answer.detail === 'string' ? answer.detail : 'Some details are not valid.'
-  throw Object.assign(new Error(message), { status: response.status })
+  // The detail of a 422 is a list, so the page writes its own messages for that code.
+  const { detail } = answer
+  const error = new Error(typeof detail === 'string' ? detail : 'Some details are not valid.')
+  error.status = response.status
+  if (error.status === 422) error.fields = detail.map((item) => item.loc.at(-1))
+  throw error
 }
