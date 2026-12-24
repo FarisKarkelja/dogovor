@@ -3,7 +3,7 @@
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from app.models import Client, Project, Tag, User
+from app.models import Client, Project, Request, Tag, User
 from app.services.errors import NotFound
 
 
@@ -37,6 +37,24 @@ def find_project(session: Session, user: User, project_id: int, lock: bool = Fal
     return project
 
 
+def own_requests(user: User) -> Select[tuple[Request]]:
+    return (
+        select(Request)
+        .join(Request.project)
+        .join(Project.client)
+        .where(Client.user_id == user.id)
+    )
+
+
+def lock_request(session: Session, user: User, request_id: int) -> Request:
+    """Lock the request before changing or deleting it. Its project and client are not locked."""
+    query = own_requests(user).where(Request.id == request_id).with_for_update(of=Request)
+    request = session.scalar(query)
+    if request is None:
+        raise NotFound("Request not found.")
+    return request
+
+
 def own_tags(user: User) -> Select[tuple[Tag]]:
     return select(Tag).where(Tag.user_id == user.id)
 
@@ -50,3 +68,10 @@ def find_tag(session: Session, user: User, tag_id: int, lock: bool = False) -> T
     if tag is None:
         raise NotFound("Tag not found.")
     return tag
+
+
+def lock_tags(session: Session, user: User, tag_ids: set[int]) -> None:
+    """Lock the tags before linking them, always by id, so two calls cannot block each other."""
+    query = own_tags(user).where(Tag.id.in_(tag_ids)).order_by(Tag.id).with_for_update(of=Tag)
+    if len(session.scalars(query).all()) < len(tag_ids):
+        raise NotFound("Tag not found.")

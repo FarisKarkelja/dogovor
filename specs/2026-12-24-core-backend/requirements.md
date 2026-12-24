@@ -207,7 +207,7 @@ backend/app/
 - On a server that uses UTC, a new day starts 1 or 2 hours late for Bosnia. This affects `overdue` and the default `agreed_on`.
 - The API does not limit the size of a whole body or the number of records.
 - An unknown filter name in the address is ignored, as FastAPI does by default.
-- If two calls swap the names of two tags at the same moment, PostgreSQL can stop one of them, which then gives a 500. Nothing is changed, and trying again works, with the usual 409 if the name is still used.
+- When several calls change or delete connected records at the same moment, for example swapping two tag names, or deleting a tag and a client, PostgreSQL can stop one of them, which then gives a 500. Nothing of that call is saved, and trying again gives the usual answer.
 - From A to Z follows the language of the database, so letters such as "č" can be in another place on another computer.
 - FastAPI also accepts a few other forms of a value, such as `"7"` for an id or a date with the time 00:00.
 

@@ -1,0 +1,57 @@
+"""Schemas for change requests from a client, not for HTTP requests."""
+
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.fields import LongText, RecordId, text_up_to
+
+Status = Literal["open", "in_progress", "done"]
+Priority = Literal["low", "medium", "high"]
+TagIds = Annotated[list[RecordId], Field(max_length=50)]  # the same id twice counts as two here
+
+
+class NewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: text_up_to(200)
+    description: LongText
+    status: Status = "open"
+    priority: Priority = "medium"
+    due_date: date | None = None
+    tag_ids: TagIds = []
+
+
+class RequestChanges(BaseModel):
+    """Only the fields that are sent are changed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # All fields can be missing, but a sent null is refused, except for the due date.
+    title: text_up_to(200) = None
+    description: LongText = None
+    status: Status = None
+    priority: Priority = None
+    due_date: date | None = None
+    tag_ids: TagIds = None
+
+
+class TagOfRequest(BaseModel):
+    id: int
+    name: str
+
+
+class RequestDetails(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    title: str
+    description: str
+    status: Status
+    priority: Priority
+    due_date: date | None
+    overdue: bool
+    tags: list[TagOfRequest]
+    created_at: datetime
