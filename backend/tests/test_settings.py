@@ -42,3 +42,11 @@ def test_jwt_secret_with_32_characters_is_enough_and_is_not_printed(monkeypatch)
     shows_the_value = secret in repr(settings)
     assert is_loaded
     assert not shows_the_value
+
+
+def test_app_starts_without_the_demo_password(monkeypatch):
+    monkeypatch.delenv("DEMO_PASSWORD")
+
+    load_settings()
+
+    assert "demo_password" not in Settings.model_fields

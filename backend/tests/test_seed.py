@@ -1,11 +1,15 @@
+import os
+import traceback
+
 import pytest
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, event, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import seed
 from app.database import engine
 from app.models import Base, Client, Note, Project, Request, Tag, User, request_tags
+from app.security import password_matches
 from records import new_client, new_note, new_project, new_request, new_tag, new_user
 
 # The table under "Demo data" in the Phase 2 spec.
@@ -25,9 +29,16 @@ is_overdue = (Request.due_date < func.current_date()) & (Request.status != "done
 
 
 def all_rows(session):
-    """Every row of every table, with all its values."""
+    """Every row of every table, with all its values.
+
+    A number replaces each password hash, so a failing test never prints a real one.
+    """
+
+    def printable(value):
+        return hash(value) if str(value).startswith("$argon2") else value
+
     return {
-        table.name: {tuple(row) for row in session.execute(select(table))}
+        table.name: {tuple(map(printable, row)) for row in session.execute(select(table))}
         for table in Base.metadata.sorted_tables
     }
 
@@ -181,13 +192,89 @@ def test_no_link_joins_two_freelancers(session):
     assert all(client_owner == tag_owner for client_owner, tag_owner in session.execute(owners))
 
 
-def test_no_real_addresses_and_no_login(session):
+def test_no_real_addresses(session):
     seed.seed(session)
 
     emails = session.scalars(select(User.email)).all()
     emails += session.scalars(select(Client.email).where(Client.email.is_not(None))).all()
     assert all(email.endswith("@example.com") for email in emails)
-    assert set(session.scalars(select(User.password_hash))) == {"placeholder-not-a-hash"}
+
+
+def test_both_demo_users_have_the_demo_password_with_their_own_hash(session):
+    seed.seed(session)
+
+    first, second = session.scalars(select(User.password_hash)).all()
+    right = [password_matches(os.environ["DEMO_PASSWORD"], hashed) for hashed in [first, second]]
+    wrong = [password_matches("a wrong test password", hashed) for hashed in [first, second]]
+    hashes_are_different = first != second
+    assert right == [True, True]
+    assert wrong == [False, False]
+    assert hashes_are_different
+
+
+@pytest.mark.parametrize("email", ["lejla.demo@example.com", "marko.demo@example.com"])
+def test_demo_user_can_log_in(api, session, email):
+    seed.seed(session)
+
+    values = {"email": email, "password": os.environ["DEMO_PASSWORD"]}
+    login = api.post("/api/auth/login", json=values)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    user = api.get("/api/auth/me", headers=headers)
+    assert user.status_code == 200
+    assert user.json()["email"] == email
+
+
+@pytest.fixture
+def set_demo_password(monkeypatch):
+    """Set or remove DEMO_PASSWORD, without the value from .env."""
+
+    def set_value(value):
+        monkeypatch.setitem(seed.DemoSettings.model_config, "env_file", None)
+        monkeypatch.delenv("DEMO_PASSWORD")
+        if value is not None:
+            monkeypatch.setenv("DEMO_PASSWORD", value)
+
+    return set_value
+
+
+# "é" is two bytes, so this also proves that characters are counted and not bytes.
+@pytest.mark.parametrize("length", [15, 128])
+def test_shortest_and_longest_demo_password(set_demo_password, length):
+    set_demo_password("é" * length)
+
+    is_the_value = seed.read_demo_password() == "é" * length
+    assert is_the_value
+
+
+@pytest.mark.parametrize("length", [None, 0, 14, 129])
+def test_bad_demo_password_stops_the_seed(real_commits, set_demo_password, capsys, length):
+    seed.main()
+    with Session(engine) as session:
+        before = all_rows(session)
+    capsys.readouterr()
+    set_demo_password(None if length is None else "é" * length)
+    used_connections = []
+
+    def remember(*_):
+        used_connections.append("one more")
+
+    event.listen(engine, "checkout", remember)
+    try:
+        with pytest.raises(SystemExit) as caught:
+            seed.main()
+    finally:
+        event.remove(engine, "checkout", remember)
+
+    assert used_connections == []  # the database was not touched
+    message = str(caught.value)
+    names_the_variable_and_the_rule = "DEMO_PASSWORD" in message and "15 to 128" in message
+    shown = "".join(traceback.format_exception(caught.value)) + "".join(capsys.readouterr())
+    shows_the_value = "éé" in shown
+    assert names_the_variable_and_the_rule
+    assert not shows_the_value
+    with Session(engine) as session:
+        assert all_rows(session) == before
 
 
 def test_dates_follow_the_database_not_python(session):
@@ -212,6 +299,14 @@ def test_command_saves_the_data_and_prints_the_counts(real_commits, capsys):
     output = capsys.readouterr().out
     for table, count in TOTAL.items():
         assert f"  {table}: {count}\n" in output
+
+
+def test_command_does_not_print_the_password_or_a_hash(real_commits, capsys):
+    seed.main()
+
+    output = "".join(capsys.readouterr())
+    shows_a_secret = os.environ["DEMO_PASSWORD"] in output or "$argon2" in output
+    assert not shows_a_secret
 
 
 def test_failure_halfway_changes_nothing(real_commits, monkeypatch):

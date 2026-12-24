@@ -34,6 +34,7 @@ os.environ["CORS_ORIGINS"] = "http://first.example, http://second.example"
 os.environ["API_HOST"] = "127.0.0.1"
 os.environ["API_PORT"] = "8000"
 os.environ["JWT_SECRET"] = "invented-secret-only-for-tests-" * 3
+os.environ["DEMO_PASSWORD"] = "invented-demo-password-only-for-tests"
 
 from app import login_limit  # noqa: E402
 from app.database import engine, get_session  # noqa: E402
