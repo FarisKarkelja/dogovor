@@ -3,7 +3,7 @@
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from app.models import Client, User
+from app.models import Client, Project, User
 from app.services.errors import NotFound
 
 
@@ -20,3 +20,18 @@ def find_client(session: Session, user: User, client_id: int, lock: bool = False
     if client is None:
         raise NotFound("Client not found.")
     return client
+
+
+def own_projects(user: User) -> Select[tuple[Project]]:
+    return select(Project).join(Project.client).where(Client.user_id == user.id)
+
+
+def find_project(session: Session, user: User, project_id: int, lock: bool = False) -> Project:
+    """Lock the project before changing or deleting it. Its client is not locked."""
+    query = own_projects(user).where(Project.id == project_id)
+    if lock:
+        query = query.with_for_update(of=Project)
+    project = session.scalar(query)
+    if project is None:
+        raise NotFound("Project not found.")
+    return project

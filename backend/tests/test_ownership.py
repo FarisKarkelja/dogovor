@@ -19,6 +19,11 @@ ROUTES = {
     ("GET", "/api/clients/{client_id}"): None,
     ("PATCH", "/api/clients/{client_id}"): {"name": "Changed"},
     ("DELETE", "/api/clients/{client_id}"): None,
+    ("GET", "/api/clients/{client_id}/projects"): None,
+    ("POST", "/api/clients/{client_id}/projects"): {"name": "New project"},
+    ("GET", "/api/projects/{project_id}"): None,
+    ("PATCH", "/api/projects/{project_id}"): {"name": "Changed"},
+    ("DELETE", "/api/projects/{project_id}"): None,
 }
 WITH_ID = [(method, path) for method, path in ROUTES if "{" in path]
 LISTS = [path for method, path in ROUTES if method == "GET" and path.endswith("s")]
@@ -31,7 +36,7 @@ def save_records(session, user):
     client = new_client_with_records(user, tag)
     session.add_all([tag, client])
     session.commit()
-    return {"client_id": client.id}
+    return {"client_id": client.id, "project_id": client.projects[0].id}
 
 
 def test_every_protected_route_has_an_entry():
@@ -83,10 +88,24 @@ def test_list_shows_only_own_records(me, session, freelancer, other_freelancer, 
 def test_new_record_belongs_to_the_logged_in_freelancer(
     me, session, freelancer, other_freelancer, path
 ):
+    own_path = path.format(**save_records(session, freelancer))
+    others_path = path.format(**save_records(session, other_freelancer))
     body = ROUTES["POST", path]
-    own_id = me.post(path, json=body).json()["id"]
-    others_id = log_in_as(other_freelancer).post(path, json=body).json()["id"]
-
     table = path.rpartition("/")[2]
-    owners = {row.id: row.user_id for row in all_rows(session)[table]}
-    assert owners == {own_id: freelancer.id, others_id: other_freelancer.id}
+    before = owners(session, table)
+
+    own_id = me.post(own_path, json=body).json()["id"]
+    others_id = log_in_as(other_freelancer).post(others_path, json=body).json()["id"]
+
+    new = {own_id: freelancer.id, others_id: other_freelancer.id}
+    assert not before.keys() & new.keys()
+    assert owners(session, table) == before | new
+
+
+def owners(session, table):
+    """The user id for each record in the table. A project has the owner of its client."""
+    rows = all_rows(session)
+    client_owners = {client.id: client.user_id for client in rows["clients"]}
+    if table == "clients":
+        return client_owners
+    return {row.id: client_owners[row.client_id] for row in rows[table]}
