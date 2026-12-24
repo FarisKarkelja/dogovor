@@ -1,15 +1,25 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
-from app.database import get_session
+from app.database import DbSession
 from app.models import User
-from app.security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, hash_password
+from app.security import (
+    DUMMY_HASH,
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    create_token,
+    hash_password,
+    password_matches,
+    read_token,
+)
 
 router = APIRouter(prefix="/api/auth")
+bearer = HTTPBearer()  # reads the token, and answers 401 if there is none
 
 # The pattern refuses the NUL character, which PostgreSQL cannot store.
 Name = Annotated[
@@ -28,6 +38,12 @@ class NewUser(BaseModel):
     )
 
 
+class Login(BaseModel):
+    email: Email
+    # There is no minimum, because a short password is only a wrong password.
+    password: str = Field(max_length=MAX_PASSWORD_LENGTH, repr=False)
+
+
 class PublicUser(BaseModel):
     """The only user details that the API returns."""
 
@@ -36,8 +52,22 @@ class PublicUser(BaseModel):
     email: str
 
 
+def get_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)], session: DbSession
+) -> User:
+    user_id = read_token(credentials.credentials)
+    user = session.get(User, user_id) if user_id is not None else None
+    if user is None:
+        raise bearer.make_not_authenticated_error()  # the same 401 as without a token
+    return user
+
+
+# A route is protected when it has a parameter of this type, for example "user: CurrentUser".
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
 @router.post("/register", status_code=201, response_model=PublicUser)
-def register(new_user: NewUser, session: Annotated[Session, Depends(get_session)]):
+def register(new_user: NewUser, session: DbSession):
     user = User(
         name=new_user.name,
         email=new_user.email,
@@ -52,4 +82,18 @@ def register(new_user: NewUser, session: Annotated[Session, Depends(get_session)
             raise HTTPException(409, "This email is already registered.") from None
         # Leave out the error itself, because it can contain the password hash.
         raise RuntimeError(f"The user was not saved because of the rule {rule}") from None
+    return user
+
+
+@router.post("/login")
+def log_in(login: Login, session: DbSession):
+    user = session.scalar(select(User).where(User.email == login.email))
+    matches = password_matches(login.password, user.password_hash if user else DUMMY_HASH)
+    if user is None or not matches:
+        raise HTTPException(401, "Wrong email or password.")
+    return {"access_token": create_token(user.id), "token_type": "bearer"}
+
+
+@router.get("/me", response_model=PublicUser)
+def me(user: CurrentUser):
     return user

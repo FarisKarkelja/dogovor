@@ -1,0 +1,220 @@
+"""Tests for login, the shared login check and GET /api/auth/me.
+
+Checks on passwords, hashes and tokens are saved in a variable before the assert,
+so a failing test never prints them. Requests with a token are also made before the
+assert, because pytest prints the arguments of a function that is called inside it.
+"""
+
+import re
+import time
+
+import jwt
+import pytest
+from argon2 import extract_parameters
+from sqlalchemy import delete
+
+from app import security
+from app.auth import Login
+from app.config import settings
+from app.main import app
+from app.models import User
+from app.security import create_token, hash_password
+from records import new_user
+
+EMAIL = "freelancer@example.com"
+PASSWORD = "an invented test password"
+PASSWORD_HASH = hash_password(PASSWORD)
+
+PUBLIC_ROUTES = {
+    ("GET", "/api/health"),
+    ("POST", "/api/auth/register"),
+    ("POST", "/api/auth/login"),
+}
+
+
+@pytest.fixture
+def user(session):
+    user = new_user(email=EMAIL, password_hash=PASSWORD_HASH)
+    session.add(user)
+    session.commit()
+    return user
+
+
+@pytest.fixture
+def checked_hashes(monkeypatch):
+    """The Argon2 settings of every hash that login checks."""
+    hasher = security.hasher
+    checked = []
+
+    class Recorder:
+        def verify(self, password_hash, password):
+            checked.append(extract_parameters(password_hash))
+            return hasher.verify(password_hash, password)
+
+    monkeypatch.setattr(security, "hasher", Recorder())
+    return checked
+
+
+def log_in(api, email=EMAIL, password=PASSWORD):
+    return api.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def get_me(api, authorization):
+    return api.get("/api/auth/me", headers={"Authorization": authorization})
+
+
+@pytest.mark.parametrize("email", [EMAIL, "FREELANCER@Example.com"])
+def test_login_returns_a_token_for_8_hours(api, user, email):
+    response = log_in(api, email=email)
+
+    assert response.status_code == 200
+    body = response.json()
+    keys, token_type = set(body), body["token_type"]
+    assert keys == {"access_token", "token_type"}
+    assert token_type == "bearer"
+
+    token = jwt.decode_complete(body["access_token"], settings.jwt_secret, algorithms=["HS256"])
+    algorithm, payload = token["header"]["alg"], token["payload"]
+    assert algorithm == "HS256"
+    assert set(payload) == {"sub", "iat", "exp"}
+    assert payload["sub"] == str(user.id)
+    assert payload["exp"] - payload["iat"] == 8 * 60 * 60
+    assert abs(payload["iat"] - time.time()) < 60
+
+
+def test_wrong_password_and_unknown_email_look_the_same(api, user, checked_hashes):
+    wrong_password = log_in(api, password="a wrong test password")
+    unknown_email = log_in(api, email="unknown@example.com")
+
+    assert wrong_password.status_code == unknown_email.status_code == 401
+    assert wrong_password.json() == unknown_email.json() == {"detail": "Wrong email or password."}
+    assert wrong_password.headers == unknown_email.headers
+    # One hash each, with the same settings, so both take the same time.
+    assert checked_hashes == [extract_parameters(PASSWORD_HASH)] * 2
+
+
+def test_unknown_email_is_refused_even_if_the_dummy_hash_matches(api, monkeypatch):
+    monkeypatch.setattr("app.auth.password_matches", lambda *_: True)
+
+    assert log_in(api, email="unknown@example.com").status_code == 401
+
+
+# "é" is two bytes, so this also proves that characters are counted and not bytes.
+@pytest.mark.parametrize(("length", "code"), [(0, 401), (1, 401), (14, 401), (128, 401), (129, 422)])
+def test_only_a_too_long_password_is_invalid(api, user, checked_hashes, length, code):
+    response = log_in(api, password="é" * length)
+
+    assert response.status_code == code
+    assert len(checked_hashes) == (1 if code == 401 else 0)
+    repeats_the_input = "éé" in response.text
+    assert not repeats_the_input
+
+
+def test_printed_login_data_does_not_show_the_password():
+    shows_the_password = PASSWORD in repr(Login(email=EMAIL, password=PASSWORD))
+    assert not shows_the_password
+
+
+def test_each_user_gets_only_their_own_data(api, session, user):
+    other = new_user(name="Other Freelancer", email="other@example.com", password_hash=PASSWORD_HASH)
+    session.add(other)
+    session.commit()
+
+    for person in [user, other]:
+        token = log_in(api, email=person.email).json()["access_token"]
+        response = get_me(api, f"Bearer {token}")
+
+        assert response.status_code == 200
+        is_own_data = response.json() == {
+            "id": person.id,
+            "name": person.name,
+            "email": person.email,
+        }
+        assert is_own_data
+
+
+def sign(payload, secret=settings.jwt_secret, algorithm="HS256"):
+    return jwt.encode(payload, secret, algorithm=algorithm)
+
+
+def change_signature(token):
+    """Change one character in the middle, because the last one does not always count."""
+    start, signature = token.rsplit(".", 1)
+    middle = len(signature) // 2
+    other = "A" if signature[middle] != "A" else "B"
+    return f"{start}.{signature[:middle]}{other}{signature[middle + 1:]}"
+
+
+def change_payload(token, payload):
+    """Put another payload between the original header and signature."""
+    header, _, signature = token.split(".")
+    return ".".join([header, sign(payload).split(".")[1], signature])
+
+
+# Each case makes the Authorization header from a valid token and its payload.
+BAD_LOGINS = {
+    "no header": lambda token, payload: None,
+    "no token": lambda token, payload: "Bearer",
+    "no scheme": lambda token, payload: token,
+    "another scheme": lambda token, payload: f"Basic {token}",
+    "random text": lambda token, payload: "Bearer random text",
+    "changed signature": lambda token, payload: f"Bearer {change_signature(token)}",
+    "changed payload": lambda token, payload: (
+        f"Bearer {change_payload(token, payload | {'exp': payload['exp'] + 1})}"
+    ),
+    "another secret": lambda token, payload: f"Bearer {sign(payload, 'another-secret-' * 5)}",
+    "another algorithm": lambda token, payload: f"Bearer {sign(payload, algorithm='HS512')}",
+    "signature removed": lambda token, payload: f"Bearer {token.rsplit('.', 1)[0]}.",
+    "algorithm none": lambda token, payload: f"Bearer {sign(payload, None, 'none')}",
+    "expired": lambda token, payload: f"Bearer {sign(payload | {'exp': int(time.time()) - 1})}",
+    "no sub": lambda token, payload: f"Bearer {sign({'exp': payload['exp']})}",
+    "no exp": lambda token, payload: f"Bearer {sign({'sub': payload['sub']})}",
+    "sub is not a number": lambda token, payload: f"Bearer {sign(payload | {'sub': 'x'})}",
+}
+
+
+@pytest.mark.parametrize("case", BAD_LOGINS)
+def test_bad_token_gets_the_same_401(api, user, case):
+    payload = {"sub": str(user.id), "exp": int(time.time()) + 60}
+    token = sign(payload)
+    unchanged = get_me(api, f"Bearer {token}")
+    assert unchanged.status_code == 200  # so only the change can make it bad
+
+    authorization = BAD_LOGINS[case](token, payload)
+    response = api.get("/api/auth/me") if authorization is None else get_me(api, authorization)
+
+    assert_not_authenticated(response)
+
+
+def test_deleted_user_gets_the_same_401(api, session, user):
+    authorization = f"Bearer {create_token(user.id)}"
+    before = get_me(api, authorization)
+    assert before.status_code == 200
+
+    session.execute(delete(User))
+    session.commit()
+
+    assert_not_authenticated(get_me(api, authorization))
+
+
+def assert_not_authenticated(response):
+    assert response.status_code == 401
+    is_the_same_answer = response.json() == {"detail": "Not authenticated"}
+    assert is_the_same_answer
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_every_other_route_needs_a_login(api):
+    # app.routes does not list the routes of included routers, but the OpenAPI schema does.
+    routes = {
+        (method.upper(), path)
+        for path, methods in app.openapi()["paths"].items()
+        for method in methods
+    }
+    protected = routes - PUBLIC_ROUTES
+
+    assert PUBLIC_ROUTES < routes
+    assert ("GET", "/api/auth/me") in protected
+    for method, path in protected:
+        response = api.request(method, re.sub(r"{\w+}", "1", path))
+        assert response.status_code == 401, f"{method} {path} is not protected"

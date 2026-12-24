@@ -1,3 +1,6 @@
+from typing import Annotated
+
+from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -15,3 +18,6 @@ def get_session():
     """One database session per request."""
     with Session(engine) as session:
         yield session
+
+
+DbSession = Annotated[Session, Depends(get_session)]
