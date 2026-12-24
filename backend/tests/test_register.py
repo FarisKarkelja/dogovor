@@ -150,11 +150,19 @@ def test_shortest_and_longest_values_are_accepted(api, field, value):
     assert register(api, **{field: value}).status_code == 201
 
 
+@pytest.mark.parametrize("name", ["Željko Đurić", "Юлия", "李雷", "نور"])
+def test_name_with_accents_or_in_another_alphabet_is_accepted(api, session, name):
+    assert register(api, name=name).status_code == 201
+    assert session.scalar(select(User.name)) == name
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
         ("name", ""),
         ("name", " \n\t "),
+        ("name", "\u180e"),
+        ("name", "\u200b"),
         ("name", "x" * 101),
         ("name", "Demo\x00Freelancer"),
         ("name", None),
