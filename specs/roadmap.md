@@ -78,6 +78,8 @@ Suggested order: clients and projects; then requests, tags and notes.
 
 Decided in the Phase 2 spec: the backend checks that a request and its tags belong to the same freelancer, with a test.
 
+Decided in the Phase 3 spec: every new route uses the shared login check, and CORS gets the methods for update and delete.
+
 ### 5. Core frontend
 
 **Done when:** React pages for all of these entities work through the API, with loading and error states, on mobile and desktop.
@@ -109,6 +111,13 @@ The hosting provider must be chosen before this phase's spec is written.
 Before any Terraform file is added, add Terraform rules to `.gitignore`, including state files and `.tfvars`.
 
 Suggested order: hosting with Terraform; then automatic deployment with the health check; then checking n8n, MCP and Ask on the live app.
+
+Decided in the Phase 3 spec:
+
+- The live app has its own `JWT_SECRET`.
+- The backend runs as one process, because the login attempt limit is in its memory.
+- Each login uses about 64 MB of memory for a moment, which matters on a small server.
+- The frontend hosting answers every page address with `index.html`, so a refresh on `/login` works.
 
 ### 10. Final polish
 

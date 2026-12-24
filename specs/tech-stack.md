@@ -6,11 +6,11 @@ These decisions apply to every phase. Changing one means changing this file firs
 
 | Area | Decision |
 |---|---|
-| Backend | Python 3.14, FastAPI, uvicorn, SQLAlchemy 2 (synchronous), Pydantic 2, pydantic-settings, psycopg 3 |
+| Backend | Python 3.14, FastAPI, uvicorn, SQLAlchemy 2 (synchronous), Pydantic 2, pydantic-settings, email-validator, psycopg 3 |
 | Migrations | Alembic |
 | Frontend | React with Vite, JavaScript, React Router, Zustand, Tailwind CSS |
 | Database | PostgreSQL 18 |
-| Login | JWT access tokens (PyJWT), Argon2 password hashes |
+| Login | JWT access tokens (PyJWT), Argon2 password hashes (argon2-cffi) |
 | Tests | pytest, httpx2 (needed by FastAPI's test client) |
 | Automation | n8n |
 | MCP server | Official MCP Python SDK |
@@ -34,10 +34,12 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 | 404 | Record does not exist, or belongs to another freelancer |
 | 409 | Conflict, such as an email that is already registered |
 | 422 | Validation error |
+| 429 | Too many login attempts |
 | 503 | Database unavailable, health endpoint only |
 
 - Another freelancer's record returns 404 and not 403, so the API does not reveal that it exists.
-- CORS allows only the frontend addresses listed in an environment variable.
+- 422 answers never repeat the input, because it can contain a password.
+- CORS allows only the frontend addresses listed in an environment variable, and only the methods and headers that the frontend uses.
 - Python packages are listed in `requirements.txt`.
 
 ## Frontend
@@ -64,9 +66,15 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 
 - The API returns a JWT access token, and the frontend sends it in the `Authorization` header.
 - The token expires after 8 hours. There are no refresh tokens.
+- The token contains only the user id, when it was created and when it expires. It is signed with HS256.
+- Every protected route loads the user from the database, so a deleted user is refused immediately.
+- The frontend keeps the token in `localStorage`.
 - Logging out deletes the token in the frontend.
-- The JWT secret comes from an environment variable.
+- The JWT secret comes from an environment variable, `JWT_SECRET`. The app does not start if it is missing or has fewer than 32 characters.
 - Passwords are hashed with Argon2 and are never stored or logged in plain text.
+- A password has 15 to 128 characters, with no rules about symbols or capital letters.
+- After 5 failed attempts for one email in 15 minutes, login answers 429. The counts are in the backend's memory, so it must run as one process.
+- The full design is in the [Phase 3 spec](2026-12-24-authentication/requirements.md).
 
 ## Tests
 
