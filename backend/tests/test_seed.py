@@ -7,7 +7,6 @@ import seed
 from app.database import engine
 from app.models import Base, Client, Note, Project, Request, Tag, User, request_tags
 from records import new_client, new_note, new_project, new_request, new_tag, new_user
-from safety import require_test_database
 
 # The table under "Demo data" in the Phase 2 spec.
 LEJLA = {"clients": 3, "projects": 4, "requests": 8, "notes": 6, "tags": 5, "request_tags": 10}
@@ -203,15 +202,6 @@ def test_dates_follow_the_database_not_python(session):
         days_ago[zone] = sorted((today - date).days for date in dates if date)
 
     assert days_ago["Etc/GMT+12"] == days_ago["Pacific/Kiritimati"]
-
-
-@pytest.fixture
-def real_commits(migrated_database):
-    """For tests of the command itself, which commits. Empties the test database afterwards."""
-    yield
-    require_test_database(engine.url)
-    with Session(engine) as session, session.begin():
-        session.execute(delete(User))
 
 
 def test_command_saves_the_data_and_prints_the_counts(real_commits, capsys):
