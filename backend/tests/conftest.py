@@ -6,6 +6,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from safety import require_test_database
@@ -32,9 +33,19 @@ os.environ["DATABASE_URL"] = test_database_url
 os.environ["CORS_ORIGINS"] = "http://first.example, http://second.example"
 os.environ["API_HOST"] = "127.0.0.1"
 os.environ["API_PORT"] = "8000"
+os.environ["JWT_SECRET"] = "invented-secret-only-for-tests-" * 3
+os.environ["DEMO_PASSWORD"] = "invented-demo-password-only-for-tests"
 
-from app.database import engine  # noqa: E402
+from app import login_limit  # noqa: E402
+from app.database import engine, get_session  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import User  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def no_login_attempts():
+    """Every test starts without counted logins."""
+    login_limit.attempts.clear()
 
 
 @pytest.fixture
@@ -60,3 +71,20 @@ def session(migrated_database):
         with Session(connection, join_transaction_mode="create_savepoint") as session:
             yield session
         transaction.rollback()
+
+
+@pytest.fixture
+def api(client, session):
+    """The test client, with requests that use the rolled-back session."""
+    app.dependency_overrides[get_session] = lambda: session
+    yield client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def real_commits(migrated_database):
+    """For tests of code that really commits. Empties the test database afterwards."""
+    yield
+    require_test_database(engine.url)
+    with Session(engine) as session, session.begin():
+        session.execute(delete(User))

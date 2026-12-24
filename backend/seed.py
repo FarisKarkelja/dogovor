@@ -1,24 +1,45 @@
 """Add demo data to the database in DATABASE_URL. All people and companies are invented.
 
 Running it again replaces the two demo users and everything under them.
-Other users are not touched.
+Other users are not touched. Both demo users log in with DEMO_PASSWORD from backend/.env.
 """
 
 from collections import Counter
 from collections.abc import Callable
 from datetime import date, timedelta
 
+from pydantic import Field, ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.config import ENV_FILE
 from app.database import engine
 from app.models import Client, Note, Project, Request, Tag, User
+from app.security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, hash_password
 
 LEJLA = "lejla.demo@example.com"
 MARKO = "marko.demo@example.com"
 
-# Not a valid hash, so nobody can log in as a demo user.
-PLACEHOLDER_HASH = "placeholder-not-a-hash"
+
+class DemoSettings(BaseSettings):
+    """Not part of the app's settings, so the app starts without DEMO_PASSWORD."""
+
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
+
+    demo_password: str = Field(
+        min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH, repr=False
+    )
+
+
+def read_demo_password() -> str:
+    try:
+        return DemoSettings().demo_password
+    except ValidationError:
+        raise SystemExit(
+            "DEMO_PASSWORD is missing or has the wrong length. Set it in backend/.env, with "
+            f"{MIN_PASSWORD_LENGTH} to {MAX_PASSWORD_LENGTH} characters. Nothing was changed."
+        ) from None
 
 
 def build_lejla(day: Callable[[int], date]) -> User:
@@ -31,7 +52,6 @@ def build_lejla(day: Callable[[int], date]) -> User:
     return User(
         name="Lejla Demo",
         email=LEJLA,
-        password_hash=PLACEHOLDER_HASH,
         tags=[bug, design, content, seo, mobile],
         clients=[
             Client(
@@ -183,7 +203,6 @@ def build_marko(day: Callable[[int], date]) -> User:
     return User(
         name="Marko Demo",
         email=MARKO,
-        password_hash=PLACEHOLDER_HASH,
         tags=[bug, design],
         clients=[
             Client(
@@ -237,6 +256,8 @@ def build_marko(day: Callable[[int], date]) -> User:
 
 def seed(session: Session) -> Counter:
     """Replace the demo users, and return how many records were created in each table."""
+    password = read_demo_password()  # first, so a wrong value stops the seed before any query
+
     session.execute(delete(User).where(User.email.in_([LEJLA, MARKO])))
 
     # Overdue is calculated with the database's date, so the demo dates use it too.
@@ -245,7 +266,10 @@ def seed(session: Session) -> Counter:
     def day(offset: int) -> date:
         return today + timedelta(days=offset)
 
-    session.add_all([build_lejla(day), build_marko(day)])
+    users = [build_lejla(day), build_marko(day)]
+    for user in users:
+        user.password_hash = hash_password(password)
+    session.add_all(users)
 
     created = Counter(record.__tablename__ for record in session.new)
     created["request_tags"] = sum(

@@ -173,14 +173,14 @@ WHERE t.user_id <> c.user_id;
 
 The user pushes the branch and creates the pull request.
 
-- [ ] The backend test job is green. It runs the migrations on a new, empty PostgreSQL 18 database.
-- [ ] The frontend build job is green.
+- [x] The backend test job is green. It runs the migrations on a new, empty PostgreSQL 18 database.
+- [x] The frontend build job is green.
 
 ## Phase 2 is done when
 
 - [x] `users`, `clients`, `projects`, `requests`, `notes`, `tags` and `request_tags` are created by Alembic migrations.
 - [x] There is seed data, and there are tests.
 - [x] Requests and tags are many-to-many.
-- [ ] The pull request is merged.
+- [x] The pull request is merged.
 
 After the merge, Phase 2 is marked ✅ in `roadmap.md` on the next branch, never directly on main.

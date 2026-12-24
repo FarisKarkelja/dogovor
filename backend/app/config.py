@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
@@ -16,6 +17,8 @@ class Settings(BaseSettings):
     cors_origins: str
     api_host: str
     api_port: int
+    # Signs the login tokens. repr=False keeps it out of printed settings.
+    jwt_secret: str = Field(min_length=32, repr=False)
 
     @property
     def cors_origin_list(self) -> list[str]:
