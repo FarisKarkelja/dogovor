@@ -1,11 +1,11 @@
 from pydantic import BaseModel, Field
 
-from app.schemas.fields import Email, Name
+from app.schemas.fields import Email, text_up_to
 from app.security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
 
 
 class NewUser(BaseModel):
-    name: Name
+    name: text_up_to(100)
     email: Email
     # repr=False keeps the password out of printed objects.
     password: str = Field(

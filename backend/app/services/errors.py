@@ -8,6 +8,10 @@ class WrongLogin(Exception):
     pass
 
 
+class NotFound(Exception):
+    pass
+
+
 class Conflict(Exception):
     pass
 

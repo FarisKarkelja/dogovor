@@ -9,11 +9,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
 from app.database import engine
-from app.routers import auth
-from app.services.errors import Conflict, TooManyAttempts, WrongLogin
+from app.routers import auth, clients
+from app.services.errors import Conflict, NotFound, TooManyAttempts, WrongLogin
 
 # The services know nothing about HTTP, so their errors get a status code here.
-SERVICE_ERROR_CODES = {WrongLogin: 401, Conflict: 409, TooManyAttempts: 429}
+SERVICE_ERROR_CODES = {WrongLogin: 401, NotFound: 404, Conflict: 409, TooManyAttempts: 429}
 
 logger = logging.getLogger(__name__)
 
@@ -21,10 +21,11 @@ app = FastAPI(title="Dogovor API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(auth.router)
+app.include_router(clients.router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -33,7 +34,8 @@ def invalid_data(request, error):
     detail = [
         {
             "type": item["type"],
-            "loc": item["loc"],
+            # For an unknown field, the last part is its name, which is input too.
+            "loc": item["loc"][:-1] if item["type"] == "extra_forbidden" else item["loc"],
             # In the message for a wrong email, the text after ":" can repeat a part of it.
             "msg": item["msg"].partition(":")[0],
         }

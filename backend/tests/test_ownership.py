@@ -1,0 +1,92 @@
+"""Tests that no route shows or changes another freelancer's records.
+
+Every protected route in the OpenAPI schema needs an entry in ROUTES. Its address
+decides which tests it gets, so a new route is tested as soon as it has an entry.
+"""
+
+import pytest
+
+from app.main import app
+from helpers import all_rows, log_in_as
+from records import new_client_with_records, new_tag
+from test_login import PUBLIC_ROUTES
+
+# Each protected route, with a body that is valid for the owner.
+ROUTES = {
+    ("GET", "/api/auth/me"): None,  # has no records, and test_login.py checks whose data it shows
+    ("GET", "/api/clients"): None,
+    ("POST", "/api/clients"): {"name": "New client"},
+    ("GET", "/api/clients/{client_id}"): None,
+    ("PATCH", "/api/clients/{client_id}"): {"name": "Changed"},
+    ("DELETE", "/api/clients/{client_id}"): None,
+}
+WITH_ID = [(method, path) for method, path in ROUTES if "{" in path]
+LISTS = [path for method, path in ROUTES if method == "GET" and path.endswith("s")]
+CREATES = [path for method, path in ROUTES if method == "POST"]
+
+
+def save_records(session, user):
+    """Save one record of every type for this user, and return the ids for the addresses."""
+    tag = new_tag(user=user)
+    client = new_client_with_records(user, tag)
+    session.add_all([tag, client])
+    session.commit()
+    return {"client_id": client.id}
+
+
+def test_every_protected_route_has_an_entry():
+    routes = {
+        (method.upper(), path)
+        for path, methods in app.openapi()["paths"].items()
+        for method in methods
+    }
+
+    assert routes - PUBLIC_ROUTES == set(ROUTES)
+
+
+@pytest.mark.parametrize(("method", "path"), WITH_ID)
+def test_another_freelancers_record_looks_like_a_missing_one(
+    me, session, freelancer, other_freelancer, method, path
+):
+    save_records(session, freelancer)
+    ids = save_records(session, other_freelancer)
+    missing_ids = dict.fromkeys(ids, 2147483647)
+    body = ROUTES[method, path]
+    before = all_rows(session)
+
+    others = me.request(method, path.format(**ids), json=body)
+    missing = me.request(method, path.format(**missing_ids), json=body)
+
+    assert others.status_code == 404
+    assert whole_answer(others) == whole_answer(missing)
+    assert all_rows(session) == before
+    # The same call works for the owner, so only the owner made the difference.
+    assert log_in_as(other_freelancer).request(method, path.format(**ids), json=body).is_success
+
+
+def whole_answer(response):
+    return response.status_code, response.headers, response.content
+
+
+@pytest.mark.parametrize("path", LISTS)
+def test_list_shows_only_own_records(me, session, freelancer, other_freelancer, path):
+    ids = save_records(session, freelancer)
+    save_records(session, other_freelancer)
+
+    response = me.get(path.format(**ids))
+
+    record = path.rpartition("/")[2].removesuffix("s")  # for example "client"
+    assert [item["id"] for item in response.json()] == [ids[f"{record}_id"]]
+
+
+@pytest.mark.parametrize("path", CREATES)
+def test_new_record_belongs_to_the_logged_in_freelancer(
+    me, session, freelancer, other_freelancer, path
+):
+    body = ROUTES["POST", path]
+    own_id = me.post(path, json=body).json()["id"]
+    others_id = log_in_as(other_freelancer).post(path, json=body).json()["id"]
+
+    table = path.rpartition("/")[2]
+    owners = {row.id: row.user_id for row in all_rows(session)[table]}
+    assert owners == {own_id: freelancer.id, others_id: other_freelancer.id}

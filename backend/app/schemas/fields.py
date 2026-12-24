@@ -2,20 +2,24 @@
 
 from typing import Annotated
 
-from pydantic import AfterValidator, EmailStr, StringConstraints
+from pydantic import AfterValidator, EmailStr, Field, StringConstraints, ValidationInfo
 
 
-def require_visible_character(name: str) -> str:
-    """Refuse a name with only invisible characters, which PostgreSQL can count as blank."""
-    if not any(c.isprintable() and not c.isspace() for c in name):
-        raise ValueError("The name needs at least one visible character")
-    return name
+def require_visible_character(text: str, info: ValidationInfo) -> str:
+    """Refuse text with only invisible characters, which PostgreSQL can count as blank."""
+    if not any(c.isprintable() and not c.isspace() for c in text):
+        raise ValueError(f"The {info.field_name} needs at least one visible character")
+    return text
 
 
-# The pattern refuses the NUL character, which PostgreSQL cannot store.
-Name = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]*$"),
-    AfterValidator(require_visible_character),
-]
+def text_up_to(length: int):
+    # The pattern refuses the NUL character, which PostgreSQL cannot store.
+    rules = StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=length, pattern=r"^[^\x00]*$"
+    )
+    return Annotated[str, rules, AfterValidator(require_visible_character)]
+
+
+LongText = text_up_to(5000)  # these columns have no limit in the database
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
+RecordId = Annotated[int, Field(ge=1, le=2147483647)]  # the largest integer in PostgreSQL
