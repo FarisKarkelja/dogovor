@@ -10,6 +10,7 @@ import seed
 from app.database import engine
 from app.models import Base, Client, Note, Project, Request, Tag, User, request_tags
 from app.security import password_matches
+from helpers import log_in_as
 from records import new_client, new_note, new_project, new_request, new_tag, new_user
 
 # The table under "Demo data" in the Phase 2 spec.
@@ -138,6 +139,30 @@ def test_overdue_requests(session):
         "lejla.demo@example.com": 3,
         "marko.demo@example.com": 1,
     }
+
+
+@pytest.mark.parametrize(
+    ("email", "number_of_requests", "late"),
+    [
+        (
+            "lejla.demo@example.com",
+            LEJLA["requests"],
+            [
+                "Replace the old price list",
+                "Navigation does not open on phones",
+                "Booking email arrives twice",
+            ],
+        ),
+        ("marko.demo@example.com", MARKO["requests"], ["Wrong start time for the Monday class"]),
+    ],
+)
+def test_list_of_all_requests_of_a_demo_user(api, session, email, number_of_requests, late):
+    seed.seed(session)
+    me = log_in_as(session.scalars(select(User).where(User.email == email)).one())
+
+    assert len(me.get("/api/requests").json()) == number_of_requests
+    overdue = me.get("/api/requests", params={"overdue": True}).json()
+    assert [request["title"] for request in overdue] == late
 
 
 def test_requests_cover_every_case(session):

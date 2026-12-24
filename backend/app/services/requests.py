@@ -1,21 +1,36 @@
 """Change requests from a client, not HTTP requests."""
 
-from sqlalchemy import Select, delete, func, insert, select
+from sqlalchemy import Function, Select, delete, func, insert, select
 from sqlalchemy.orm import Session
 
-from app.models import Request, Tag, User, request_tags
-from app.schemas.requests import NewRequest, RequestChanges, RequestDetails
+from app.models import Client, Project, Request, Tag, User, request_tags
+from app.schemas.requests import (
+    NewRequest,
+    RequestChanges,
+    RequestDetails,
+    RequestWithParents,
+    Status,
+)
 from app.services.errors import NotFound
 from app.services.ownership import find_project, lock_request, lock_tags, own_requests
+
+# The order of every list of requests. False comes before true, so not done is first.
+list_order = (Request.status == "done", Request.due_date.nulls_last(), Request.id)
 
 # Without a due date the comparison gives null, and coalesce makes it false.
 overdue = func.coalesce(
     (Request.due_date < func.current_date()) & (Request.status != "done"), False
 ).label("overdue")
 
+
+def id_and_name(model: type[Client] | type[Project] | type[Tag]) -> Function:
+    """A small object in one value, so it needs no query of its own."""
+    return func.json_build_object("id", model.id, "name", model.name)
+
+
 # ARRAY(SELECT ...) in SQL: all tags of one request in one value, or an empty list.
 tags = func.array(
-    select(func.json_build_object("id", Tag.id, "name", Tag.name))
+    select(id_and_name(Tag))
     .join(request_tags, request_tags.c.tag_id == Tag.id)
     .where(request_tags.c.request_id == Request.id)
     .order_by(func.lower(Tag.name))
@@ -30,10 +45,23 @@ def own_details(user: User) -> Select:
 
 def list_requests(session: Session, user: User, project_id: int) -> list[RequestDetails]:
     find_project(session, user, project_id)  # without this, a missing project gives an empty list
-    query = own_details(user).where(Request.project_id == project_id)
-    # False comes before true, so the requests that are not done are first.
-    query = query.order_by(Request.status == "done", Request.due_date.nulls_last(), Request.id)
+    query = own_details(user).where(Request.project_id == project_id).order_by(*list_order)
     return [RequestDetails.model_validate(row) for row in session.execute(query)]
+
+
+def list_all_requests(
+    session: Session, user: User, statuses: set[Status], is_overdue: bool | None
+) -> list[RequestWithParents]:
+    """Own requests in all projects. No statuses, or None for overdue, means no filter."""
+    query = own_details(user).order_by(*list_order)
+    query = query.add_columns(
+        id_and_name(Project).label("project"), id_and_name(Client).label("client")
+    )
+    if statuses:
+        query = query.where(Request.status.in_(statuses))
+    if is_overdue is not None:
+        query = query.where(overdue == is_overdue)
+    return [RequestWithParents.model_validate(row) for row in session.execute(query)]
 
 
 def read_request(session: Session, user: User, request_id: int) -> RequestDetails:

@@ -1,12 +1,30 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 
 from app.database import DbSession
 from app.dependencies import CurrentUser
 from app.schemas.fields import RecordId
-from app.schemas.requests import NewRequest, RequestChanges, RequestDetails
+from app.schemas.requests import (
+    NewRequest,
+    RequestChanges,
+    RequestDetails,
+    RequestWithParents,
+    Status,
+)
 from app.services import requests
 
 router = APIRouter(prefix="/api")
+
+
+@router.get("/requests", response_model=list[RequestWithParents])
+def list_all_requests(
+    user: CurrentUser,
+    session: DbSession,
+    status: Annotated[set[Status], Query()] = set(),
+    overdue: bool | None = None,
+):
+    return requests.list_all_requests(session, user, status, overdue)
 
 
 @router.get("/projects/{project_id}/requests", response_model=list[RequestDetails])

@@ -55,3 +55,17 @@ class RequestDetails(BaseModel):
     overdue: bool
     tags: list[TagOfRequest]
     created_at: datetime
+
+
+class ParentOfRequest(BaseModel):
+    """The project or the client of a request."""
+
+    id: int
+    name: str
+
+
+class RequestWithParents(RequestDetails):
+    """Only for the list of all own requests, which come from several projects and clients."""
+
+    project: ParentOfRequest
+    client: ParentOfRequest

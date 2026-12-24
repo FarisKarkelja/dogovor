@@ -26,6 +26,7 @@ ROUTES = {
     ("DELETE", "/api/projects/{project_id}"): None,
     ("GET", "/api/projects/{project_id}/requests"): None,
     ("POST", "/api/projects/{project_id}/requests"): {"title": "New", "description": "New text"},
+    ("GET", "/api/requests"): None,  # with filters in test_requests.py
     ("GET", "/api/requests/{request_id}"): None,
     ("PATCH", "/api/requests/{request_id}"): {"title": "Changed", "tag_ids": []},
     ("DELETE", "/api/requests/{request_id}"): None,

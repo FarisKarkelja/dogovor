@@ -67,6 +67,13 @@ def save_tags(session, user, *names):
     return tags
 
 
+def place(request):
+    """The sort key of every list: not done first, then the earliest due date, then the id."""
+    due_date = request["due_date"]
+    # Two requests without a due date are equal up to the id, so None is never compared with text.
+    return request["status"] == "done", due_date is None, due_date, request["id"]
+
+
 def in_answer(*tags):
     """These tags as they are in the answer for a request."""
     return [{"id": tag.id, "name": tag.name} for tag in tags]
@@ -172,11 +179,6 @@ def test_list_shows_not_done_first_then_the_earliest_due_date_and_then_the_id(me
 
     requests = me.get(requests_of(website)).json()
 
-    def place(request):
-        due_date = request["due_date"]
-        return request["status"] == "done", due_date is None, due_date, request["id"]
-
-    # Two requests without a due date are equal up to the id, so None is never compared with text.
     assert requests == sorted(created, key=place)
 
 
@@ -207,6 +209,140 @@ def sent_queries():
         yield queries
     finally:
         event.remove(engine, "before_cursor_execute", remember)
+
+
+def test_list_of_all_shows_the_requests_of_every_project_in_the_same_order(me, session, freelancer):
+    assert me.get(URL).json() == []
+    bistro, dentist = [new_client(user=freelancer, name=name) for name in ["Bistro", "Dentist"]]
+    # Bistro has two projects, so at least one of them has another id than its client.
+    projects = [
+        new_project(client=client, name=name)
+        for client, name in [(bistro, "Website"), (bistro, "Booking"), (dentist, "Website")]
+    ]
+    session.add_all(projects)
+    [bug] = save_tags(session, freelancer, "Bug")
+    parents = {
+        project.id: {
+            "project": {"id": project.id, "name": project.name},
+            "client": {"id": project.client.id, "name": project.client.name},
+        }
+        for project in projects
+    }
+    created = [
+        create(me, project, status=status, due_date=due_date, tag_ids=[bug.id]) | parents[project.id]
+        for due_date in [None, "2126-03-02", "2126-03-01"] * 2
+        for project in projects
+        for status in STATUSES
+    ]
+
+    response = me.get(URL)
+
+    assert response.status_code == 200
+    assert response.json() == sorted(created, key=place)
+
+
+@pytest.fixture
+def every_case(session, freelancer, other_freelancer):
+    """Save requests with every status and kind of due date, the same for both freelancers.
+
+    Gives the values of the own requests that decide about the filters and the order.
+    """
+    today = session.scalar(select(func.current_date()))
+    cases = [(status, days) for days in [None, 1, 0, -1] for status in STATUSES]
+    projects = [new_project(client=new_client(user=u)) for u in (freelancer, other_freelancer)]
+    own, others = [
+        [
+            new_request(
+                project=project,
+                status=status,
+                due_date=None if days is None else today + timedelta(days=days),
+            )
+            for status, days in cases
+        ]
+        for project in projects
+    ]
+    session.add_all(own + others)
+    session.commit()
+    return [
+        {
+            "id": request.id,
+            "status": status,
+            "due_date": request.due_date,
+            "overdue": days == -1 and status != "done",
+        }
+        for request, (status, days) in zip(own, cases, strict=True)
+    ]
+
+
+@pytest.mark.parametrize("overdue", [None, True, False])
+@pytest.mark.parametrize(
+    "statuses",
+    [[], *[[status] for status in STATUSES], ["open", "in_progress"], ["done", "open"], STATUSES],
+    ids=lambda statuses: "+".join(statuses) or "every status",
+)
+def test_filters_work_alone_and_together_and_show_only_own_requests(
+    me, every_case, statuses, overdue
+):
+    filters = {"status": statuses} | ({} if overdue is None else {"overdue": overdue})
+
+    response = me.get(URL, params=filters)
+
+    assert response.status_code == 200
+    assert [request["id"] for request in response.json()] == [
+        request["id"]
+        for request in sorted(every_case, key=place)
+        if (not statuses or request["status"] in statuses)
+        and (overdue is None or request["overdue"] is overdue)
+    ]
+
+
+def test_overdue_true_and_false_together_give_the_whole_list(me, every_case):
+    late, not_late = [me.get(URL, params={"overdue": value}).json() for value in [True, False]]
+
+    assert [request["status"] for request in late] == ["open", "in_progress"]
+    assert {request["status"] for request in not_late} == set(STATUSES)
+    assert None in {request["due_date"] for request in not_late}
+    assert len(late + not_late) == len(every_case)
+    assert sorted(late + not_late, key=place) == me.get(URL).json()
+
+
+@pytest.mark.parametrize(
+    ("query", "place_of_error"),
+    [
+        ("status=late", ["status", 0]),
+        ("status=overdue", ["status", 0]),  # overdue is a filter of its own, not a status
+        ("status=Open", ["status", 0]),
+        ("status=", ["status", 0]),
+        ("status=open&status=late", ["status", 1]),
+        ("status=open&overdue=late", ["overdue"]),
+        ("overdue=", ["overdue"]),
+        ("overdue=null", ["overdue"]),
+    ],
+)
+def test_bad_filter_is_refused(me, query, place_of_error):
+    response = me.get(f"{URL}?{query}")
+
+    assert response.status_code == 422
+    errors = [error["loc"] for error in response.json()["detail"]]
+    assert errors == [["query", *place_of_error]]
+
+
+def test_list_of_all_needs_no_extra_query_for_each_request(me, session, freelancer):
+    [bug] = save_tags(session, freelancer, "Bug")
+    counts = []
+
+    for number_of_requests in [1, 10]:
+        # Each request has its own project and client, because one that is loaded is not read again.
+        while len(me.get(URL).json()) < number_of_requests:
+            project = new_project(client=new_client(user=freelancer))
+            session.add(new_request(project=project, tags=[bug]))
+            session.commit()
+        session.expire_all()
+        with sent_queries() as queries:
+            me.get(URL)
+        counts.append(len(queries))
+
+    assert counts[0] == counts[1] > 0
 
 
 @pytest.mark.parametrize("status", STATUSES)
@@ -242,6 +378,9 @@ def test_overdue_uses_the_date_of_the_database(me, session, website, zone):
     created = [create(me, website, due_date=str(day)) for day in [yesterday, today]]
 
     assert [request["overdue"] for request in created] == [True, False]
+    for request in created:
+        same = me.get(URL, params={"overdue": request["overdue"]}).json()
+        assert [found["id"] for found in same] == [request["id"]]
 
 
 @pytest.mark.parametrize(
