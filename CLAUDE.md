@@ -70,6 +70,7 @@ The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) ov
 ## Rules that are easy to break
 
 - Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
+- Every new API route uses the shared login check: give it a parameter `user: CurrentUser`, from `backend/app/auth.py`. Only a route that must be public goes without it, and it must be added to `PUBLIC_ROUTES` in `backend/tests/test_login.py`.
 - A request and its tags must belong to the same freelancer. The database does not check this, so the backend must.
 - Overdue is calculated from the due date and status. Never store it or add it as a status.
 - Change the schema only through Alembic migrations, each with a working downgrade.

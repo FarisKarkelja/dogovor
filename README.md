@@ -2,9 +2,9 @@
 
 Dogovor (Bosnian for "agreement") will be a client log for freelance web developers. It is a university course project.
 
-**What works now:** a FastAPI backend, a PostgreSQL database with all its tables and demo data, and a React page that shows whether the API and database are running.
+**What works now:** a FastAPI backend, a PostgreSQL database with all its tables and demo data, and a React app where you can register, log in and log out. A status page shows whether the API and database are running.
 
-**What is planned:** login, pages for clients, projects, change requests and notes, and more. None of it exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
+**What is planned:** pages for clients, projects, change requests and notes, and more. None of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
 
 > **Demo data only.** Use only invented names, emails and notes. Never enter real client data.
 
@@ -64,20 +64,30 @@ python -m venv .venv
 
 You should see a line that starts with `Successfully installed`. You can ignore a notice about a new version of pip.
 
-Create your settings file and open it:
+Create your settings file, and a random value for `JWT_SECRET`:
 
 ```powershell
 Copy-Item .env.example .env
+.\.venv\Scripts\python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+You should see 64 random letters and numbers. Copy them, then open the settings file:
+
+```powershell
 notepad .env
 ```
 
-Replace `your-password` in **both** database lines with the `dogovor` password, then save. If the password has one of these characters, write its code instead:
+Change these values, then save:
+
+- **`JWT_SECRET`:** replace `replace-me` with the random value. The backend signs every login with it.
+- **`DEMO_PASSWORD`:** replace `replace-me` with a password that you choose for the two demo users. Use 15 to 128 letters, numbers and hyphens.
+- **Both database lines:** replace `your-password` with the `dogovor` password. If it has one of these characters, write its code instead:
 
 | Character | `@` | `:` | `/` | `#` | `?` | `%` | `$` | space |
 |---|---|---|---|---|---|---|---|---|
 | Code | `%40` | `%3A` | `%2F` | `%23` | `%3F` | `%25` | `%24` | `%20` |
 
-The `.env` file holds your password. Git ignores it, so never commit it or share it.
+`JWT_SECRET`, `DEMO_PASSWORD` and the database password are secret. Git ignores the `.env` file, so never commit it or share it.
 
 ## 5. Create the tables and demo data
 
@@ -99,7 +109,8 @@ You should see `Demo data created:` and the number of records in each table.
 
 - The data is invented: two demo users with clients, projects, change requests, notes and tags. Use this database only for demo data.
 - Running the second command again replaces the two demo users and everything under them, including your changes. Other users are not touched.
-- Nobody can log in as a demo user yet.
+- The demo users are `lejla.demo@example.com` and `marko.demo@example.com`. The password of both is your own `DEMO_PASSWORD`.
+- After you run it again, anyone who was logged in as a demo user must log in again.
 
 ## 6. Set up the frontend
 
@@ -137,7 +148,9 @@ npm run dev
 
 You should see `Local: http://localhost:5173/`.
 
-Open http://localhost:5173 in your browser. You should see **Everything is working**.
+Open http://localhost:5173 in your browser. You should see the **Log in** page. Log in as a demo user from step 5, or click **Create an account**. You should then see **Welcome** and the name.
+
+Open http://localhost:5173/status. You should see **Everything is working**. This page needs no login.
 
 To check only the API, open a third window:
 
@@ -158,7 +171,7 @@ cd backend
 .\.venv\Scripts\python -m pytest
 ```
 
-The last line should say that every test passed, for example `149 passed`. The tests use only `dogovor_test`, never your development database.
+The last line should say that every test passed, for example `246 passed`. The tests use only `dogovor_test`, never your development database.
 
 To run a single test:
 
@@ -177,13 +190,60 @@ npm run build
 
 You should see `built in` and a time.
 
+## Update an older copy
+
+Do this if your copy is from before login was added. Stop the app first. From the project folder, get the new code and install the new backend packages:
+
+```powershell
+git pull
+cd backend
+.\.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+You should see a line that starts with `Successfully installed`.
+
+Create a random value for `JWT_SECRET` and open your settings file:
+
+```powershell
+.\.venv\Scripts\python -c "import secrets; print(secrets.token_hex(32))"
+notepad .env
+```
+
+You should see 64 random letters and numbers. Copy them. Add these two lines at the end of `.env`, replace both values as in step 4, then save:
+
+```
+JWT_SECRET=replace-me
+DEMO_PASSWORD=replace-me
+```
+
+Run the seed again, so that the demo users get your `DEMO_PASSWORD`. This replaces their records, as step 5 explains.
+
+```powershell
+.\.venv\Scripts\python seed.py
+```
+
+You should see `Demo data created:`. Then install the new frontend packages:
+
+```powershell
+cd ..\frontend
+npm ci
+```
+
+You should see a line that starts with `added`. Now run the app as in step 7.
+
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
+| The page says **The API is not available** | Open http://localhost:5173/status. It shows whether the API or the database is the problem. If everything works there, look at the error in the backend window. |
 | The page says **API unreachable** | Start the backend (step 7, window 1), then click "Try again". |
 | The page says **Database unavailable** | Check the password in `backend/.env`, then restart the backend. Also check that the `postgresql-x64-18` service is running: `Get-Service postgresql-x64-18`. |
-| `Field required` when the backend starts | The variable named above that message is missing from `backend/.env`. Compare the file with `backend/.env.example`. |
+| `jwt_secret`, with `Field required` or `String should have at least 32 characters` | `JWT_SECRET` in `backend/.env` is missing or too short. Create a random value as in step 4. |
+| `Field required` under any other name | The variable named above that message is missing from `backend/.env`. Compare the file with `backend/.env.example`. |
+| `DEMO_PASSWORD is missing or has the wrong length` | Set it in `backend/.env` as in step 4, then run the seed again (step 5, second command). |
+| **Wrong email or password** for a demo user | Use your own `DEMO_PASSWORD`. If you changed it in `backend/.env`, run the seed again (step 5, second command). |
+| **Too many attempts** | Wait 15 minutes, or restart the backend. This happens after 5 wrong logins with one email. |
 | `relation "users" does not exist`, or the same with another table | The tables are missing. Run the first command in step 5. |
-| `Port 5173 is already in use` | The frontend is already running in another window. Stop it there. |
+| `Found another Vite dev process for this project` | The frontend is already running in another window. Stop it there. |
+| `Port 5173 is already in use` | Another program uses this port, for example another copy of this project. Stop it there. |
 | `Tests refuse to run` | `TEST_DATABASE_URL` in `backend/.env` must end in `dogovor_test`. |
