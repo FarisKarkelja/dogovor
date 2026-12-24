@@ -35,9 +35,16 @@ os.environ["API_HOST"] = "127.0.0.1"
 os.environ["API_PORT"] = "8000"
 os.environ["JWT_SECRET"] = "invented-secret-only-for-tests-" * 3
 
+from app import login_limit  # noqa: E402
 from app.database import engine, get_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def no_login_attempts():
+    """Every test starts without counted logins."""
+    login_limit.attempts.clear()
 
 
 @pytest.fixture

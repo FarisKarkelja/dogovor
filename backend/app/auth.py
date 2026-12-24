@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.database import DbSession
+from app.login_limit import WINDOW_MINUTES, clear_attempts, start_attempt
 from app.models import User
 from app.security import (
     DUMMY_HASH,
@@ -87,10 +88,13 @@ def register(new_user: NewUser, session: DbSession):
 
 @router.post("/login")
 def log_in(login: Login, session: DbSession):
+    if not start_attempt(login.email):
+        raise HTTPException(429, f"Too many attempts. Try again in {WINDOW_MINUTES} minutes.")
     user = session.scalar(select(User).where(User.email == login.email))
     matches = password_matches(login.password, user.password_hash if user else DUMMY_HASH)
     if user is None or not matches:
         raise HTTPException(401, "Wrong email or password.")
+    clear_attempts(login.email)
     return {"access_token": create_token(user.id), "token_type": "bearer"}
 
 

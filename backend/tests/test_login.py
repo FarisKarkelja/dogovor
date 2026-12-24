@@ -6,16 +6,23 @@ assert, because pytest prints the arguments of a function that is called inside 
 """
 
 import re
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from types import SimpleNamespace
 
 import jwt
 import pytest
 from argon2 import extract_parameters
+from fastapi.testclient import TestClient
 from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
-from app import security
+from app import login_limit, security
 from app.auth import Login
 from app.config import settings
+from app.database import engine, get_session
 from app.main import app
 from app.models import User
 from app.security import create_token, hash_password
@@ -55,8 +62,21 @@ def checked_hashes(monkeypatch):
     return checked
 
 
+@pytest.fixture
+def clock(monkeypatch):
+    """A clock for the login limit that moves only when a test moves it."""
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("app.login_limit.monotonic", lambda: clock.now)
+    return clock
+
+
 def log_in(api, email=EMAIL, password=PASSWORD):
     return api.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def log_in_wrong(api, times=1, email=EMAIL):
+    """Try a wrong password, and return the status codes."""
+    return [log_in(api, email, "a wrong test password").status_code for _ in range(times)]
 
 
 def get_me(api, authorization):
@@ -218,3 +238,94 @@ def test_every_other_route_needs_a_login(api):
     for method, path in protected:
         response = api.request(method, re.sub(r"{\w+}", "1", path))
         assert response.status_code == 401, f"{method} {path} is not protected"
+
+
+def test_after_5_wrong_attempts_even_the_right_password_is_refused(api, user):
+    assert log_in_wrong(api, times=5) == [401] * 5
+
+    response = log_in(api, email=EMAIL.upper())  # capital letters are the same email
+
+    assert response.status_code == 429
+    is_expected = response.json() == {"detail": "Too many attempts. Try again in 15 minutes."}
+    assert is_expected
+
+
+def test_unknown_email_is_limited_too_and_other_emails_are_not_affected(api, user):
+    assert log_in_wrong(api, times=6, email="unknown@example.com") == [401] * 5 + [429]
+    assert log_in(api).status_code == 200
+
+
+def test_refused_attempt_uses_no_database_and_no_hash(api, user, checked_hashes):
+    log_in_wrong(api, times=5)
+    app.dependency_overrides[get_session] = lambda: None  # a query would now fail
+
+    assert log_in(api).status_code == 429
+    assert len(checked_hashes) == 5
+
+
+def test_block_ends_when_the_oldest_attempt_is_15_minutes_old(api, user, clock):
+    start = clock.now
+    for minute in range(5):
+        clock.now = start + minute * 60
+        assert log_in_wrong(api) == [401]
+
+    # Refused attempts are not counted, so they do not make the block longer.
+    clock.now = start + 15 * 60 - 1
+    assert log_in_wrong(api, times=10) == [429] * 10
+
+    # Only the oldest attempt is gone now, so there is room for one more.
+    clock.now = start + 15 * 60
+    assert log_in_wrong(api, times=2) == [401, 429]
+
+    clock.now = start + 16 * 60
+    assert log_in(api).status_code == 200
+
+
+def test_successful_login_clears_the_count(api, user):
+    assert log_in_wrong(api, times=4) == [401] * 4
+    assert log_in(api).status_code == 200
+
+    assert log_in_wrong(api, times=6) == [401] * 5 + [429]
+
+
+def test_old_attempts_are_removed_for_all_emails(api, clock):
+    for name in ["first", "second", "third"]:
+        log_in_wrong(api, email=f"{name}@example.com")
+
+    clock.now += 15 * 60
+    log_in_wrong(api, email="fourth@example.com")
+
+    assert set(login_limit.attempts) == {"fourth@example.com"}
+
+
+def test_limit_does_not_follow_the_time_of_the_computer():
+    assert login_limit.monotonic is time.monotonic
+
+
+def test_only_5_of_many_logins_at_the_same_moment_check_a_password(real_commits, checked_hashes):
+    with Session(engine) as session, session.begin():
+        session.add(new_user(email=EMAIL, password_hash=PASSWORD_HASH))
+    all_are_ready = Barrier(20, timeout=10)
+
+    def wait_and_log_in(client):
+        all_are_ready.wait()
+        return log_in_wrong(client)[0]
+
+    with ThreadPoolExecutor(20) as pool:
+        codes = list(pool.map(wait_and_log_in, [TestClient(app) for _ in range(20)]))
+
+    assert sorted(codes) == [401] * 5 + [429] * 15
+    assert len(checked_hashes) == 5
+
+
+def test_counting_is_safe_when_threads_interrupt_each_other():
+    # Python now changes threads as often as it can. Without the lock, most rounds fail.
+    normal_interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        with ThreadPoolExecutor(20) as pool:
+            for _ in range(100):
+                login_limit.attempts.clear()
+                assert sum(pool.map(login_limit.start_attempt, [EMAIL] * 20)) == 5
+    finally:
+        sys.setswitchinterval(normal_interval)
