@@ -24,6 +24,11 @@ ROUTES = {
     ("GET", "/api/projects/{project_id}"): None,
     ("PATCH", "/api/projects/{project_id}"): {"name": "Changed"},
     ("DELETE", "/api/projects/{project_id}"): None,
+    ("GET", "/api/tags"): None,
+    ("POST", "/api/tags"): {"name": "New tag"},
+    ("GET", "/api/tags/{tag_id}"): None,
+    ("PATCH", "/api/tags/{tag_id}"): {"name": "Changed"},
+    ("DELETE", "/api/tags/{tag_id}"): None,
 }
 WITH_ID = [(method, path) for method, path in ROUTES if "{" in path]
 LISTS = [path for method, path in ROUTES if method == "GET" and path.endswith("s")]
@@ -36,7 +41,7 @@ def save_records(session, user):
     client = new_client_with_records(user, tag)
     session.add_all([tag, client])
     session.commit()
-    return {"client_id": client.id, "project_id": client.projects[0].id}
+    return {"client_id": client.id, "project_id": client.projects[0].id, "tag_id": tag.id}
 
 
 def test_every_protected_route_has_an_entry():
@@ -105,7 +110,7 @@ def test_new_record_belongs_to_the_logged_in_freelancer(
 def owners(session, table):
     """The user id for each record in the table. A project has the owner of its client."""
     rows = all_rows(session)
+    if table in ("clients", "tags"):
+        return {row.id: row.user_id for row in rows[table]}
     client_owners = {client.id: client.user_id for client in rows["clients"]}
-    if table == "clients":
-        return client_owners
     return {row.id: client_owners[row.client_id] for row in rows[table]}

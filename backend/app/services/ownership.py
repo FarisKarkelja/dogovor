@@ -3,7 +3,7 @@
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from app.models import Client, Project, User
+from app.models import Client, Project, Tag, User
 from app.services.errors import NotFound
 
 
@@ -35,3 +35,18 @@ def find_project(session: Session, user: User, project_id: int, lock: bool = Fal
     if project is None:
         raise NotFound("Project not found.")
     return project
+
+
+def own_tags(user: User) -> Select[tuple[Tag]]:
+    return select(Tag).where(Tag.user_id == user.id)
+
+
+def find_tag(session: Session, user: User, tag_id: int, lock: bool = False) -> Tag:
+    """Lock the tag before changing or deleting it, so a second call waits for the first."""
+    query = own_tags(user).where(Tag.id == tag_id)
+    if lock:
+        query = query.with_for_update(of=Tag)
+    tag = session.scalar(query)
+    if tag is None:
+        raise NotFound("Tag not found.")
+    return tag
