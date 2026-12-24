@@ -6,13 +6,12 @@ There are 10 phases, in a fixed order set by the course.
 
 ## Status
 
-| Part | Name | Status |
+| Phase | Name | Status |
 |---|---|---|
 | 1a | Constitution | ✅ Done |
 | 1b | Skeleton | ✅ Done |
-| 2 | Database schema | In progress |
-| 3a | Authentication API | Not started |
-| 3b | Authentication pages | Not started |
+| 2 | Database schema | ✅ Done |
+| 3 | Authentication | In progress |
 | 4 | Core backend | Not started |
 | 5 | Core frontend | Not started |
 | 6 | Automation (n8n) | Not started |
@@ -23,11 +22,13 @@ There are 10 phases, in a fixed order set by the course.
 
 ## Rules for every phase
 
-- A phase may be split into small parts, but two phases are never merged and the order never changes.
-- The final split of a phase is decided in its own spec. The splits suggested below are only suggestions, except 1a/1b and 3a/3b, which are fixed.
-- Each part has its own branch and at least one pull request. The project needs at least 10 merged pull requests in total.
+- Phase 1 was split into 1a and 1b. From Phase 2 on, each phase has one spec folder, one branch named `feature/phase-N-name`, and one pull request.
+- Two phases are never combined and the order never changes.
+- Each task group in `plan.md` gets one commit.
+- A fix after the merge gets its own branch and pull request.
+- The project needs at least 10 merged pull requests in total.
 - A phase is done only when all tests pass, including those from earlier phases.
-- After a part's pull request is merged, mark the part done with ✅ in the status table. This change is committed on the next branch, never directly on main. Phase 10 has no next branch, so it marks itself done in its own pull request.
+- After a phase's pull request is merged, mark the phase done with ✅ in the status table. This change is committed on the next branch, never directly on main. Phase 10 has no next branch, so it marks itself done in its own pull request.
 
 ### Phase specs
 
@@ -61,8 +62,8 @@ Exact columns, types, keys and constraints are decided in this phase's spec.
 
 **Done when:** register, log in and log out work, API routes and pages are protected, and tests pass.
 
-- **3a. API:** register, log in and protected routes.
-- **3b. Pages:** register and login pages, logout and protected pages.
+- **First the API:** register, log in and protected routes.
+- **Then the pages:** register and login pages, logout and protected pages.
 
 Decided in the Phase 2 spec:
 
@@ -73,7 +74,7 @@ Decided in the Phase 2 spec:
 
 **Done when:** CRUD endpoints for clients, projects, requests, notes and tags are validated and tested, including tests that one user can never read or change another user's data.
 
-Suggested split: clients and projects; then requests, tags and notes.
+Suggested order: clients and projects; then requests, tags and notes.
 
 Decided in the Phase 2 spec: the backend checks that a request and its tags belong to the same freelancer, with a test.
 
@@ -81,7 +82,7 @@ Decided in the Phase 2 spec: the backend checks that a request and its tags belo
 
 **Done when:** React pages for all of these entities work through the API, with loading and error states, on mobile and desktop.
 
-Suggested split: layout, clients and projects; then requests, tags and notes.
+Suggested order: layout, clients and projects; then requests, tags and notes.
 
 Decided in the Phase 2 spec: before deleting a client or project, the UI asks for confirmation and says that everything under it is deleted permanently.
 
@@ -97,7 +98,7 @@ Decided in the Phase 2 spec: before deleting a client or project, the UI asks fo
 
 **Done when:** the Ask page answers from the user's own notes and requests and shows its sources.
 
-Suggested split: embeddings and search; then the Ask page.
+Suggested order: embeddings and search; then the Ask page.
 
 ### 9. Deployment and CI/CD
 
@@ -107,7 +108,7 @@ The hosting provider must be chosen before this phase's spec is written.
 
 Before any Terraform file is added, add Terraform rules to `.gitignore`, including state files and `.tfvars`.
 
-Suggested split: hosting with Terraform; then automatic deployment with the health check; then checking n8n, MCP and Ask on the live app.
+Suggested order: hosting with Terraform; then automatic deployment with the health check; then checking n8n, MCP and Ask on the live app.
 
 ### 10. Final polish
 

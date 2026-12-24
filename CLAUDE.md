@@ -32,12 +32,12 @@ If a task conflicts with a spec, say so and ask. Do not quietly change either on
 
 ## Working on a phase
 
-1. Find the current part in the status table in `specs/roadmap.md`. Do not start work that belongs to a later phase.
+1. Find the current phase in the status table in `specs/roadmap.md`. Do not start work that belongs to a later phase.
 2. Work from that phase's folder, `specs/YYYY-MM-DD-feature-name/`. If it does not exist yet, ask the user about the feature spec before writing it, then write `requirements.md`, `plan.md` and `validation.md`. Do not write code until the user approves the spec.
 3. Check "Open decisions" in `specs/tech-stack.md`. Ask the user about any that are due in this phase instead of choosing an answer.
-4. Use one branch per part, named like `feature/phase-1b-skeleton`, and one commit per task group in `plan.md`.
-5. Go through `validation.md` before calling the part done.
-6. When the part is done, stop, list the commits and tell the user how to test it.
+4. Use one branch per phase, named like `feature/phase-3-authentication`, and one commit per task group in `plan.md`. Each phase has one pull request.
+5. Go through `validation.md` before calling the phase done.
+6. When the phase is done, stop, list the commits and tell the user how to test it.
 
 ## Commands
 
