@@ -64,6 +64,10 @@ The migration and seed commands use the development database. A downgrade delete
 The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) over one PostgreSQL database.
 
 - **Data model:** a freelancer (`users`) has clients and tags, a client has projects, and a project has requests and notes. Requests and tags are many-to-many through `request_tags`.
+- **Three layers in `backend/app`:**
+  - `routers/`: addresses and status codes, no rules or queries
+  - `schemas/`: input and answer models, no database
+  - `services/`: rules, queries and saving, nothing about HTTP
 - **"Request" means a change request** from a client, not an HTTP request.
 - **Several ways in, one ownership rule:** the web app, the weekly n8n email, the MCP server and the Ask page all use the same records. Each one must limit results to a single freelancer. Requests and notes sit two levels below the client, so check ownership through project and client.
 
@@ -71,6 +75,9 @@ The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) ov
 
 - Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
 - Every new API route uses the shared login check: give it a parameter `user: CurrentUser`, from `backend/app/dependencies.py`. Only a route that must be public goes without it, and it must be added to `PUBLIC_ROUTES` in `backend/tests/test_login.py`.
+- Every new protected route also needs an entry in `ROUTES` in `backend/tests/test_ownership.py`.
+- Every query for a freelancer's records goes through `backend/app/services/ownership.py`.
+- The shared field rules for text, email addresses and ids are in `backend/app/schemas/fields.py`.
 - A request and its tags must belong to the same freelancer. The database does not check this, so the backend must.
 - Overdue is calculated from the due date and status. Never store it or add it as a status.
 - Change the schema only through Alembic migrations, each with a working downgrade.

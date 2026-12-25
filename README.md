@@ -2,7 +2,7 @@
 
 Dogovor (Bosnian for "agreement") will be a client log for freelance web developers. It is a university course project.
 
-**What works now:** a FastAPI backend, a PostgreSQL database with all its tables and demo data, and a React app where you can register, log in and log out. A status page shows whether the API and database are running.
+**What works now:** a FastAPI backend, a PostgreSQL database with all its tables and demo data, and a React app where you can register, log in and log out. The API for clients, projects, change requests, notes and tags works and is tested. A status page shows whether the API and database are running.
 
 **What is planned:** pages for clients, projects, change requests and notes, and more. None of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
 
@@ -162,7 +162,18 @@ You should see `200 OK` and `{"status":"ok","database":"ok"}`.
 
 **To stop the app,** press Ctrl+C in each window. If you see `Terminate batch job (Y/N)?`, type `Y` and press Enter.
 
-## 8. Run the tests
+## 8. Try the API
+
+The backend from step 7 must be running. Open http://localhost:8000/docs in your browser. You should see **Dogovor API** and a list of all endpoints. This page needs internet.
+
+1. Click `POST /api/auth/login`, then **Try it out**. Replace the two example values with `lejla.demo@example.com` and your `DEMO_PASSWORD`, then click **Execute**. Under **Server response** you should see `200` and an `access_token`. The **Curl** box now shows your password in plain text, so leave it out of screenshots.
+2. Copy only the token, which is the long text after `"access_token":`, without the quotation marks.
+3. Click **Authorize** at the top of the page. Paste the token under **Value**, click **Authorize**, then **Close**.
+4. Click `GET /api/requests`, then **Try it out** and **Execute**. You should see `200` and a list of 8 change requests. The first one has `"overdue": true`, and the last one has `"status": "done"`.
+
+The token works for 8 hours. Do not share it, because it gives access like a password.
+
+## 9. Run the tests
 
 The app does not have to be running. From the project folder:
 
@@ -171,7 +182,7 @@ cd backend
 .\.venv\Scripts\python -m pytest
 ```
 
-The last line should say that every test passed, for example `246 passed`. The tests use only `dogovor_test`, never your development database.
+The last line should say that every test passed, for example `861 passed`. The tests use only `dogovor_test`, never your development database.
 
 To run a single test:
 
@@ -192,10 +203,17 @@ You should see `built in` and a time.
 
 ## Update an older copy
 
-Do this if your copy is from before login was added. Stop the app first. From the project folder, get the new code and install the new backend packages:
+Stop the app first. From the project folder, get the new code:
 
 ```powershell
 git pull
+```
+
+**If your copy already has the Log in page,** start the backend and the frontend again as in step 7. That is all, because there is no new package, variable or migration.
+
+**If your copy is from before login was added,** do the rest of this section. Install the new backend packages:
+
+```powershell
 cd backend
 .\.venv\Scripts\python -m pip install -r requirements.txt
 ```
@@ -243,6 +261,7 @@ You should see a line that starts with `added`. Now run the app as in step 7.
 | `DEMO_PASSWORD is missing or has the wrong length` | Set it in `backend/.env` as in step 4, then run the seed again (step 5, second command). |
 | **Wrong email or password** for a demo user | Use your own `DEMO_PASSWORD`. If you changed it in `backend/.env`, run the seed again (step 5, second command). |
 | **Too many attempts** | Wait 15 minutes, or restart the backend. This happens after 5 wrong logins with one email. |
+| `Not authenticated` on http://localhost:8000/docs | The token is missing, wrong or older than 8 hours. Reloading the page also removes it. Log in again as in step 8. If you see **Logout** after you click **Authorize**, click it first, then paste the new token. |
 | `relation "users" does not exist`, or the same with another table | The tables are missing. Run the first command in step 5. |
 | `Found another Vite dev process for this project` | The frontend is already running in another window. Stop it there. |
 | `Port 5173 is already in use` | Another program uses this port, for example another copy of this project. Stop it there. |
