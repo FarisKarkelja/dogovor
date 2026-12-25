@@ -6,12 +6,12 @@ Claude checks with two invented accounts. Only the user logs in as a demo user, 
 
 ## Automated checks
 
-- [ ] All tests pass locally on `dogovor_test`, including those from Phases 1 to 3.
-- [ ] Every test listed in [plan.md](plan.md) exists.
-- [ ] Every new endpoint answers 401 without a token, and has a test with another freelancer.
-- [ ] With one route removed from `test_ownership.py`, that test fails. Put the route back afterwards.
-- [ ] The test for a name with only invisible characters in registration is still there and passes.
-- [ ] The frontend build succeeds.
+- [x] All tests pass locally on `dogovor_test`, including those from Phases 1 to 3.
+- [x] Every test listed in [plan.md](plan.md) exists.
+- [x] Every new endpoint answers 401 without a token, and has a test with another freelancer.
+- [x] With one route removed from `test_ownership.py`, that test fails. Put the route back afterwards.
+- [x] The test for a name with only invisible characters in registration is still there and passes.
+- [x] The frontend build succeeds.
 
 ## API checks
 
@@ -56,10 +56,10 @@ Send-Json $me POST "projects/$project/notes" '{"content":"The menu changes twice
 $note = Get-Id "projects/$project/notes"
 ```
 
-- [ ] 201 five times, with exactly the fields from `requirements.md`.
-- [ ] The client name has no spaces around it, and its email is in lowercase.
-- [ ] The request is `open` and `medium`, `overdue` is `true`, and the tag is there once.
-- [ ] `agreed_on` of the note is today.
+- [x] 201 five times, with exactly the fields from `requirements.md`.
+- [x] The client name has no spaces around it, and its email is in lowercase.
+- [x] The request is `open` and `medium`, `overdue` is `true`, and the tag is there once.
+- [x] `agreed_on` of the note is today.
 
 **2. Update**
 
@@ -70,10 +70,10 @@ Send-Json $me PATCH "requests/$request" '{}'
 Send-Json $me PATCH "requests/$request" '{"title":null}'
 ```
 
-- [ ] 200, `overdue` is `false`, and all other fields are the same as before.
-- [ ] 200, without a due date and tags.
-- [ ] 200, and nothing changed.
-- [ ] 422.
+- [x] 200, `overdue` is `false`, and all other fields are the same as before.
+- [x] 200, without a due date and tags.
+- [x] 200, and nothing changed.
+- [x] 422.
 
 **3. Another freelancer**
 
@@ -89,11 +89,11 @@ curl.exe -s -H $other "$api/requests"
 curl.exe -s -w "\n%{http_code}\n" "$api/clients"
 ```
 
-- [ ] 404 for all 15 calls, for example with `{"detail":"Client not found."}`.
-- [ ] The answer for a request that does not exist is the same as for the request of the first account.
-- [ ] 404 for a new project under another freelancer's client.
-- [ ] `[]` for the list of all requests.
-- [ ] 401 without a token.
+- [x] 404 for all 15 calls, for example with `{"detail":"Client not found."}`.
+- [x] The answer for a request that does not exist is the same as for the request of the first account.
+- [x] 404 for a new project under another freelancer's client.
+- [x] `[]` for the list of all requests.
+- [x] 401 without a token.
 
 **4. A tag of another freelancer**
 
@@ -105,9 +105,9 @@ curl.exe -s -H $me "$api/requests/$request"
 Send-Json $me POST "tags" '{"name":"BUG"}'
 ```
 
-- [ ] 201, because two freelancers can have the same tag.
-- [ ] 404 with `Tag not found.`, and the request still has its old title and no tags.
-- [ ] 409 with `You already have a tag with this name.`
+- [x] 201, because two freelancers can have the same tag.
+- [x] 404 with `Tag not found.`, and the request still has its old title and no tags.
+- [x] 409 with `You already have a tag with this name.`
 
 **5. List of all own requests**
 
@@ -118,9 +118,9 @@ curl.exe -s -H $me "$api/requests?status=done"
 curl.exe -s -w "\n%{http_code}\n" -H $me "$api/requests?status=late"
 ```
 
-- [ ] The first list has the request, with the id and name of its project and client.
-- [ ] The second list is `[]`.
-- [ ] 422 for an unknown status.
+- [x] The first list has the request, with the id and name of its project and client.
+- [x] The second list is `[]`.
+- [x] 422 for an unknown status.
 
 **6. Bad input**
 
@@ -132,7 +132,7 @@ Send-Json $me PATCH "clients/$client" '{"name":"\u180e"}'
 curl.exe -s -w "\n%{http_code}\n" -H $me "$api/clients/2147483648"
 ```
 
-- [ ] 422 five times, and no answer contains `invented_field`.
+- [x] 422 five times, and no answer contains `invented_field`.
 
 **7. CORS**
 
@@ -142,7 +142,7 @@ foreach ($method in "PATCH", "DELETE", "PUT") {
 }
 ```
 
-- [ ] 200 for `PATCH` and `DELETE`, and 400 for `PUT`.
+- [x] 200 for `PATCH` and `DELETE`, and 400 for `PUT`.
 
 **8. Delete, and cleanup**
 
@@ -154,8 +154,8 @@ foreach ($path in "projects/$project", "requests/$request", "notes/$note", "tags
 }
 ```
 
-- [ ] 204 without a body, then 404 for the second delete.
-- [ ] 404 for the project, request and note, and 200 for the tag.
+- [x] 204 without a body, then 404 for the second delete.
+- [x] 404 for the project, request and note, and 200 for the tag.
 
 Run this in DBeaver on `dogovor_dev`. It deletes only the two invented accounts:
 
@@ -163,17 +163,17 @@ Run this in DBeaver on `dogovor_dev`. It deletes only the two invented accounts:
 DELETE FROM users WHERE email IN ('phase4.check@example.com', 'phase4.other@example.com');
 ```
 
-- [ ] `curl.exe -i "$api/health"` still returns 200 and `{"status": "ok", "database": "ok"}`.
+- [x] `curl.exe -i "$api/health"` still returns 200 and `{"status": "ok", "database": "ok"}`.
 
 ## Checks by the user
 
 This phase has no new pages. The user follows the README step for http://localhost:8000/docs as `lejla.demo@example.com`. Do this on the day of the seed, or run the seed first. The page needs internet.
 
-- [ ] All endpoints are listed, and after "Authorize" they work.
-- [ ] `GET /api/requests` shows 8 requests. The first ones are overdue, and the done one is last.
-- [ ] `GET /api/requests` with `overdue` set to `true` shows 3 requests.
-- [ ] As `marko.demo@example.com`, the same list has 3 other requests, and an id from Lejla's list gives 404.
-- [ ] Register, log in, log out and `/status` still work in the browser as in Phase 3.
+- [x] All endpoints are listed, and after "Authorize" they work.
+- [x] `GET /api/requests` shows 8 requests. The first ones are overdue, and the done one is last.
+- [x] `GET /api/requests` with `overdue` set to `true` shows 3 requests.
+- [x] As `marko.demo@example.com`, the same list has 3 other requests, and an id from Lejla's list gives 404.
+- [x] Register, log in, log out and `/status` still work in the browser as in Phase 3.
 
 ## Database check
 
@@ -189,7 +189,7 @@ JOIN tags t ON t.id = rt.tag_id
 WHERE t.user_id <> c.user_id;
 ```
 
-- [ ] One row: 0.
+- [x] One row: 0.
 
 ## Structure
 
@@ -201,26 +201,26 @@ Select-String -Path backend\app\routers\*.py -Pattern "select\(|\.commit\("
 git diff main --stat -- frontend backend/requirements.txt backend/migrations .github
 ```
 
-- [ ] Nothing in `services/` knows about HTTP.
-- [ ] No router has a query or saves something itself.
-- [ ] The third command prints nothing: no change in the frontend, packages, migrations or workflow.
-- [ ] `alembic check` finds no difference between the models and the migrations.
-- [ ] `app/auth.py` is gone. In its commit, the tests have only new imports and patch paths.
-- [ ] There is no repository layer, and there are no base classes for services or schemas.
+- [x] Nothing in `services/` knows about HTTP.
+- [x] No router has a query or saves something itself.
+- [x] The third command prints nothing: no change in the frontend, packages, migrations or workflow.
+- [x] `alembic check` finds no difference between the models and the migrations.
+- [x] `app/auth.py` is gone. In its commit, the tests have only new imports and patch paths.
+- [x] There is no repository layer, and there are no base classes for services or schemas.
 
 ## No secrets or real data
 
-- [ ] `git ls-files` shows no `.env` file, only `.env.example` files.
-- [ ] No real secret or demo password is in the code, the tests, the README or the specs.
-- [ ] The backend log contains no password, hash or token after the checks above.
-- [ ] Every name is invented, and every new email address in the tests and documents ends in `example.com`.
+- [x] `git ls-files` shows no `.env` file, only `.env.example` files.
+- [x] No real secret or demo password is in the code, the tests, the README or the specs.
+- [x] The backend log contains no password, hash or token after the checks above.
+- [x] Every name is invented, and every new email address in the tests and documents ends in `example.com`.
 
 ## Scope and documents
 
-- [ ] Nothing from Phase 5 or later is included, and nothing from "Out of scope" in `requirements.md`.
-- [ ] `tech-stack.md`, `roadmap.md`, `README.md` and `CLAUDE.md` have the planned changes.
-- [ ] Every new or changed step in `README.md` has been done and works.
-- [ ] There is one approved commit for each task group in `plan.md`.
+- [x] Nothing from Phase 5 or later is included, and nothing from "Out of scope" in `requirements.md`.
+- [x] `tech-stack.md`, `roadmap.md`, `README.md` and `CLAUDE.md` have the planned changes.
+- [x] Every new or changed step in `README.md` has been done and works.
+- [x] There is one approved commit for each task group in `plan.md`.
 
 ## On the pull request
 
@@ -231,9 +231,9 @@ The user pushes the branch and creates the pull request.
 
 ## Phase 4 is done when
 
-- [ ] The CRUD endpoints for clients, projects, requests, notes and tags are validated and tested.
-- [ ] Tests prove that one user can never read or change another user's data.
-- [ ] All tests pass.
+- [x] The CRUD endpoints for clients, projects, requests, notes and tags are validated and tested.
+- [x] Tests prove that one user can never read or change another user's data.
+- [x] All tests pass.
 - [ ] The pull request is merged.
 
 After the merge, Phase 4 is marked ✅ in `roadmap.md` on the next branch, never directly on main.
