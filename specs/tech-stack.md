@@ -30,9 +30,10 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 | 200 | Successful read or update |
 | 201 | Record created |
 | 204 | Record deleted, no body |
+| 400 | Body that cannot be read, such as invalid UTF-8 |
 | 401 | Missing, invalid or expired login |
 | 404 | Record does not exist, or belongs to another freelancer |
-| 409 | Conflict, such as an email that is already registered |
+| 409 | Conflict, such as an email that is already registered or a tag name that is already used |
 | 422 | Validation error |
 | 429 | Too many login attempts |
 | 503 | Database unavailable, health endpoint only |
@@ -41,6 +42,16 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 - 422 answers never repeat the input, because it can contain a password.
 - CORS allows only the frontend addresses listed in an environment variable, and only the methods and headers that the frontend uses.
 - Python packages are listed in `requirements.txt`.
+- The code in `backend/app` has three layers, with one file per record type in each:
+  - `routers/`: addresses and status codes, without rules or queries
+  - `schemas/`: input and answer models, with the shared field rules
+  - `services/`: the rules and the database work, without anything about HTTP
+- `dependencies.py` has the login check that the routers share.
+- Updates use `PATCH`: a missing field stays as it is.
+- Unknown fields give 422, and the answer does not repeat their names. Only register and login ignore them.
+- Long texts have at most 5,000 characters, and lists have no paging.
+- Overdue uses the date of the database.
+- The full design is in the [Phase 4 spec](2026-12-24-core-backend/requirements.md).
 
 ## Frontend
 

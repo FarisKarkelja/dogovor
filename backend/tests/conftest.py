@@ -35,11 +35,15 @@ os.environ["API_HOST"] = "127.0.0.1"
 os.environ["API_PORT"] = "8000"
 os.environ["JWT_SECRET"] = "invented-secret-only-for-tests-" * 3
 os.environ["DEMO_PASSWORD"] = "invented-demo-password-only-for-tests"
+# PostgreSQL stops a call that waits too long for a lock, so a failed test never hangs.
+os.environ["PGOPTIONS"] = "-c lock_timeout=10s"
 
 from app import login_limit  # noqa: E402
 from app.database import engine, get_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
+from helpers import log_in_as  # noqa: E402
+from records import new_user  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -79,6 +83,29 @@ def api(client, session):
     app.dependency_overrides[get_session] = lambda: session
     yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def freelancer(session):
+    return save_user(session, "freelancer@example.com")
+
+
+@pytest.fixture
+def other_freelancer(session):
+    return save_user(session, "other@example.com")
+
+
+def save_user(session, email):
+    user = new_user(email=email)
+    session.add(user)
+    session.commit()
+    return user
+
+
+@pytest.fixture
+def me(api, freelancer):
+    """The test client, logged in as the freelancer."""
+    return log_in_as(freelancer)
 
 
 @pytest.fixture

@@ -19,6 +19,15 @@ def new_client(**values) -> Client:
     return Client(**defaults | values)
 
 
+def new_client_with_records(user: User, tag: Tag) -> Client:
+    """A client with a project, which has a note and a request with this tag."""
+    client = new_client(user=user)
+    project = new_project(client=client)
+    new_note(project=project)
+    new_request(project=project, tags=[tag])
+    return client
+
+
 def new_project(**values) -> Project:
     defaults = {"name": "Demo website"}
     if not values.keys() & {"client", "client_id"}:

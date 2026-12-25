@@ -20,11 +20,11 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app import login_limit, security
-from app.auth import Login
 from app.config import settings
 from app.database import engine, get_session
 from app.main import app
 from app.models import User
+from app.schemas.auth import Login
 from app.security import create_token, hash_password
 from records import new_user
 
@@ -114,7 +114,7 @@ def test_wrong_password_and_unknown_email_look_the_same(api, user, checked_hashe
 
 
 def test_unknown_email_is_refused_even_if_the_dummy_hash_matches(api, monkeypatch):
-    monkeypatch.setattr("app.auth.password_matches", lambda *_: True)
+    monkeypatch.setattr("app.services.auth.password_matches", lambda *_: True)
 
     assert log_in(api, email="unknown@example.com").status_code == 401
 

@@ -26,7 +26,7 @@ def ask_before_a_call(client, origin="http://first.example", method="POST", head
     )
 
 
-@pytest.mark.parametrize("method", ["GET", "POST"])
+@pytest.mark.parametrize("method", ["GET", "POST", "PATCH", "DELETE"])
 def test_browser_may_send_the_calls_of_the_frontend(client, method):
     response = ask_before_a_call(client, method=method, headers="authorization, content-type")
 
@@ -40,8 +40,6 @@ def test_browser_may_send_the_calls_of_the_frontend(client, method):
     [
         {"origin": "http://other.example"},
         {"method": "PUT"},
-        {"method": "PATCH"},
-        {"method": "DELETE"},
         {"headers": "x-other"},
     ],
 )
