@@ -50,6 +50,33 @@ export async function deleteClient(id) {
   return callWithToken(`/api/clients/${checkId(id)}`, { method: 'DELETE' })
 }
 
+// A project has id, client_id, name, description and created_at. An empty description is null.
+export async function listProjects(clientId) {
+  return callWithToken(`/api/clients/${checkId(clientId)}/projects`)
+}
+
+export async function getProject(id) {
+  return callWithToken(`/api/projects/${checkId(id)}`)
+}
+
+// The pages of a project also show its client. It loads second, because the project has its id.
+export async function getProjectAndClient(id) {
+  const project = await getProject(id)
+  return { project, client: await getClient(project.client_id) }
+}
+
+export async function createProject(clientId, project) {
+  return callWithToken(`/api/clients/${checkId(clientId)}/projects`, withJson('POST', project))
+}
+
+export async function updateProject(id, changes) {
+  return callWithToken(`/api/projects/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteProject(id) {
+  return callWithToken(`/api/projects/${checkId(id)}`, { method: 'DELETE' })
+}
+
 // An id can come from the address, so it can be any text. Only a whole number goes into a path.
 // Anything else is a record that does not exist, the same as a 404 from the API.
 function checkId(id) {

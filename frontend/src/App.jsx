@@ -5,9 +5,12 @@ import RequireLogin from './components/RequireLogin.jsx'
 import ClientPage from './pages/ClientPage.jsx'
 import ClientsPage from './pages/ClientsPage.jsx'
 import EditClientPage from './pages/EditClientPage.jsx'
+import EditProjectPage from './pages/EditProjectPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NewClientPage from './pages/NewClientPage.jsx'
+import NewProjectPage from './pages/NewProjectPage.jsx'
+import ProjectPage from './pages/ProjectPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import StatusPage from './pages/StatusPage.jsx'
 import { useAuth } from './stores/auth.js'
@@ -28,6 +31,9 @@ export default function App() {
         <Route path="/clients/new" element={<NewClientPage />} />
         <Route path="/clients/:id" element={<ClientPage />} />
         <Route path="/clients/:id/edit" element={<EditClientPage />} />
+        <Route path="/clients/:id/projects/new" element={<NewProjectPage />} />
+        <Route path="/projects/:id" element={<ProjectPage />} />
+        <Route path="/projects/:id/edit" element={<EditProjectPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

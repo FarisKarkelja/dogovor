@@ -1,6 +1,6 @@
 import useSave from '../hooks/useSave.js'
-import Button, { ButtonLink } from './Button.jsx'
 import Field from './Field.jsx'
+import RecordForm from './RecordForm.jsx'
 
 const MESSAGES = {
   name: 'Enter a name. It can have at most 200 characters.',
@@ -12,17 +12,14 @@ const MESSAGES = {
 // The form for a new client and for changes. "client" has the values to start with.
 // "save" gets the new values and returns the saved client, whose page then opens.
 export default function ClientForm({ title, client, save, cancelTo }) {
-  const { form, errors, isSaving, handleSubmit } = useSave(MESSAGES, async (values) => {
+  const saving = useSave(MESSAGES, async (values) => {
     const { id } = await save(values)
     return `/clients/${id}`
   })
+  const { errors } = saving
 
-  // noValidate: errors show in the page, in English. The browser must not fill in the user's
-  // own name and email, so autoComplete is off.
   return (
-    <form ref={form} noValidate autoComplete="off" onSubmit={handleSubmit}>
-      <h2 className="text-lg font-semibold">{title}</h2>
-
+    <RecordForm title={title} saving={saving} cancelTo={cancelTo}>
       <Field label="Name" name="name" defaultValue={client?.name} error={errors.name} />
       <Field
         label="Company"
@@ -47,20 +44,6 @@ export default function ClientForm({ title, client, save, cancelTo }) {
         defaultValue={client?.phone}
         error={errors.phone}
       />
-
-      {errors.form && (
-        <p role="alert" className="mt-4 text-red-700">
-          {errors.form}
-        </p>
-      )}
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <Button type="submit" className="" disabled={isSaving}>
-          {isSaving ? 'Saving…' : 'Save'}
-        </Button>
-        <ButtonLink kind="secondary" to={cancelTo} replace>
-          Cancel
-        </ButtonLink>
-      </div>
-    </form>
+    </RecordForm>
   )
 }
