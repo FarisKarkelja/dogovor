@@ -113,7 +113,7 @@ A freelancer can manage clients, projects, requests, notes and tags in the brows
 
 The values in brackets are already filled in for a new record.
 
-- The browser checks only for empty required fields and unfinished dates. The API checks everything else.
+- The browser checks only for empty required fields, unfinished dates and a new tag that was not added. The API checks everything else.
 - Each 422 becomes a message next to its field, in simple words. The first wrong field gets the focus.
 - An empty optional field is sent as `null`, never as an empty text.
 - A text that is too long gives a message. Nothing is cut silently.
@@ -127,11 +127,13 @@ The values in brackets are already filled in for a new record.
 - "New tag" with "Add" creates a tag at once and chooses it. The tag stays, even if the request is not saved.
 - Enter in "New tag" adds the tag and does not save the request.
 - If the name is already used (409), the form loads the tags again and chooses the existing one, without looking at capital letters. If it cannot be found, the API's message shows.
+- If "New tag" still has text when the user saves, the form does not save. A message next to the field asks to add the tag or to empty the field.
 
 ### Dates
 
 - They show like "12 Jan 2027", and never move by a day because of the time zone.
 - A half-typed or invalid date gives a message next to the field. It is never saved as `null`.
+- A year before 1000 counts as half-typed, because the browser reads a typed "20" as the year 0020.
 - "Today" for a new note is the local date of the device, not the UTC date.
 - Whether a request is overdue always comes from the API.
 

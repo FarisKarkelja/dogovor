@@ -77,6 +77,35 @@ export async function deleteProject(id) {
   return callWithToken(`/api/projects/${checkId(id)}`, { method: 'DELETE' })
 }
 
+// A request is a change that a client asks for, not an HTTP request. It has id, project_id, title,
+// description, status, priority, due_date, overdue, tags and created_at. An empty due date is null.
+// To save tags, "tag_ids" has the ids of all tags that the request should have.
+export async function listRequests(projectId) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/requests`)
+}
+
+export async function getRequest(id) {
+  return callWithToken(`/api/requests/${checkId(id)}`)
+}
+
+// The pages of a request also show its project and client.
+export async function getRequestAndParents(id) {
+  const request = await getRequest(id)
+  return { request, ...(await getProjectAndClient(request.project_id)) }
+}
+
+export async function createRequest(projectId, request) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/requests`, withJson('POST', request))
+}
+
+export async function updateRequest(id, changes) {
+  return callWithToken(`/api/requests/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteRequest(id) {
+  return callWithToken(`/api/requests/${checkId(id)}`, { method: 'DELETE' })
+}
+
 // A tag has id, name and created_at. The list is sorted by name.
 export function listTags() {
   return callWithToken('/api/tags')

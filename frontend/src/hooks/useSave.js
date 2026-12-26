@@ -5,7 +5,9 @@ import { useNavigate } from 'react-router'
 // "messages" has one text for each field, shown when the field is wrong.
 // "save" gets the values, calls the API and returns the address of the next page.
 // A form that stays on its page has "onSaved" instead of a next page. It gets the form element.
-export default function useSave(messages, save, onSaved) {
+// "check" is for a rule that only one form has. It gets the form element too, and returns the
+// names of the fields that are wrong.
+export default function useSave(messages, save, { onSaved, check } = {}) {
   const navigate = useNavigate()
   const form = useRef(null)
   const [errors, setErrors] = useState({}) // a message for each wrong field, or for the form
@@ -21,9 +23,10 @@ export default function useSave(messages, save, onSaved) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    const empty = findEmptyFields(form.current)
-    setErrors(pickMessages(messages, empty))
-    if (empty.length > 0) return
+    const wrong = findWrongFields(form.current)
+    if (check) wrong.push(...check(form.current))
+    setErrors(pickMessages(messages, wrong))
+    if (wrong.length > 0) return
 
     setIsSaving(true)
     let nextPage
@@ -49,10 +52,21 @@ export default function useSave(messages, save, onSaved) {
   return { form, errors, isSaving, handleSubmit }
 }
 
-// The browser checks only the required fields. The API checks everything else.
-function findEmptyFields(form) {
+// The browser checks only for empty required fields and unfinished dates. The API checks
+// everything else.
+function findWrongFields(form) {
   const inputs = [...form.elements]
-  return inputs.filter((input) => input.required && !input.value.trim()).map((input) => input.name)
+  return inputs.filter((input) => isEmpty(input) || isUnfinished(input)).map((input) => input.name)
+}
+
+function isEmpty(input) {
+  return input.required && !input.value.trim()
+}
+
+// The value of a half-typed date is an empty text, so only "validity" shows that it is there.
+// A date before the "min" of its field has a half-typed year.
+function isUnfinished({ validity }) {
+  return validity.badInput || validity.rangeUnderflow
 }
 
 // An empty optional field becomes null, never an empty text.

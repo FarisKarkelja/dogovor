@@ -74,7 +74,7 @@ The menu starts with Home. Each group below adds its own link, so no commit has 
 ## 6. Requests in a project
 
 1. Add the calls for requests.
-2. Add the functions for dates: showing a date, and today on the device.
+2. Add the function that shows a date.
 3. Add the list of requests to the project page, with status, priority, due date, tags and the overdue label.
 4. Add the request page with the three status buttons.
 5. Add the forms to add and edit a request, with the tags.
@@ -91,8 +91,9 @@ The menu starts with Home. Each group below adds its own link, so no commit has 
 ## 8. Notes
 
 1. Add the calls for notes.
-2. Add the list of notes to the project page, below the requests or next to them on a wide screen.
-3. Add the forms to add and edit a note.
+2. Add the function for today on the device, next to the one that shows a date.
+3. Add the list of notes to the project page, below the requests or next to them on a wide screen.
+4. Add the forms to add and edit a note.
 
 **Finished when:** a note can be added, read, edited and deleted.
 

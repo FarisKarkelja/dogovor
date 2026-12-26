@@ -47,11 +47,12 @@ Start the backend and the frontend, and create both accounts on the register pag
 - [ ] Tags can be chosen and removed, and the saved request shows exactly the chosen ones.
 - [ ] Enter in "New tag" adds the tag and chooses it, and the request is not saved.
 - [ ] Open the form, create the tag "Urgent" in another tab, then type "urgent" in "New tag". The existing tag "Urgent" is chosen, and there is no second one.
+- [ ] Type a name in "New tag" and press "Save" without adding it. The form is not saved, and a message next to the field asks to add the tag or to empty the field. After either one, the form saves.
 - [ ] If the used name is not in the list from the API (its answer is changed in the browser for this check), the form shows "You already have a tag with this name."
 
 **Dates and overdue**
 
-- [ ] A half-typed due date shows a message next to the field, and the saved due date does not change.
+- [ ] A half-typed due date shows a message next to the field, and the saved due date does not change. The same happens with only "20" as the year.
 - [ ] With the browser's time zone set to New York and then to Tokyo, a saved date shows the same day in the list, on the page and in the form.
 - [ ] With a time zone where the local date is not the UTC date, a new note starts with the local date.
 - [ ] A due date of yesterday is overdue, with the red label and date. Today, tomorrow, no due date and a done request are not.

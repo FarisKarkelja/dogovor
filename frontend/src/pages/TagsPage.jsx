@@ -58,7 +58,7 @@ export default function TagsPage() {
 }
 
 function NewTagForm({ reload }) {
-  const saving = useSave(MESSAGES, save, startAgain)
+  const saving = useSave(MESSAGES, save, { onSaved: startAgain })
 
   // The field is ready for the next tag without waiting for the list.
   async function save(values) {
@@ -93,7 +93,7 @@ function TagLine({ tag, onEdit }) {
 // The form to rename a tag, with the delete button below it.
 // Both changes wait for the new list, so the old name does not show again for a moment.
 function EditTag({ tag, reload, onClose }) {
-  const saving = useSave(MESSAGES, save, onClose)
+  const saving = useSave(MESSAGES, save, { onSaved: onClose })
 
   useEffect(() => () => keepFocus(tag.id), [tag.id])
 
