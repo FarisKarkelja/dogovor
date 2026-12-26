@@ -17,6 +17,15 @@ export function ClientsIcon() {
   )
 }
 
+export function TagsIcon() {
+  return (
+    <Icon>
+      <path d="M4 4h8l9 9-8 8-9-9z" />
+      <circle cx="8.5" cy="8.5" r="1" />
+    </Icon>
+  )
+}
+
 function Icon({ children }) {
   return (
     <svg

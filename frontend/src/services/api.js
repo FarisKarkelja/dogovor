@@ -77,6 +77,23 @@ export async function deleteProject(id) {
   return callWithToken(`/api/projects/${checkId(id)}`, { method: 'DELETE' })
 }
 
+// A tag has id, name and created_at. The list is sorted by name.
+export function listTags() {
+  return callWithToken('/api/tags')
+}
+
+export function createTag(tag) {
+  return callWithToken('/api/tags', withJson('POST', tag))
+}
+
+export async function updateTag(id, changes) {
+  return callWithToken(`/api/tags/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteTag(id) {
+  return callWithToken(`/api/tags/${checkId(id)}`, { method: 'DELETE' })
+}
+
 // An id can come from the address, so it can be any text. Only a whole number goes into a path.
 // Anything else is a record that does not exist, the same as a 404 from the API.
 function checkId(id) {

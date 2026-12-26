@@ -13,6 +13,7 @@ import NewProjectPage from './pages/NewProjectPage.jsx'
 import ProjectPage from './pages/ProjectPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import StatusPage from './pages/StatusPage.jsx'
+import TagsPage from './pages/TagsPage.jsx'
 import { useAuth } from './stores/auth.js'
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/clients/:id/projects/new" element={<NewProjectPage />} />
         <Route path="/projects/:id" element={<ProjectPage />} />
         <Route path="/projects/:id/edit" element={<EditProjectPage />} />
+        <Route path="/tags" element={<TagsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

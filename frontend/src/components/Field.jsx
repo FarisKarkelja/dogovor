@@ -1,13 +1,22 @@
 // An input with its label, required if it is not marked as optional. With "rows" it is a field
 // with several lines. A screen reader reads the hint and the error with the input.
-export default function Field({ label, name, optional = false, hint, error, ...inputProps }) {
+// Two fields with the same name on one page each need their own "id".
+export default function Field({
+  label,
+  name,
+  id = name,
+  optional = false,
+  hint,
+  error,
+  ...inputProps
+}) {
   const Input = inputProps.rows ? 'textarea' : 'input'
-  const hintId = hint && `${name}-hint`
-  const errorId = error && `${name}-error`
+  const hintId = hint && `${id}-hint`
+  const errorId = error && `${id}-error`
 
   return (
     <div className="mt-4">
-      <label htmlFor={name} className="font-medium">
+      <label htmlFor={id} className="font-medium">
         {label}
         {optional && <span className="font-normal text-slate-600"> (optional)</span>}
       </label>
@@ -17,7 +26,7 @@ export default function Field({ label, name, optional = false, hint, error, ...i
         </p>
       )}
       <Input
-        id={name}
+        id={id}
         name={name}
         required={!optional}
         aria-invalid={Boolean(error)}

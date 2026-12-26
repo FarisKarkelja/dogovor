@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router'
 // Checks and saves a form, and then opens another page.
 // "messages" has one text for each field, shown when the field is wrong.
 // "save" gets the values, calls the API and returns the address of the next page.
-export default function useSave(messages, save) {
+// A form that stays on its page has "onSaved" instead of a next page. It gets the form element.
+export default function useSave(messages, save, onSaved) {
   const navigate = useNavigate()
   const form = useRef(null)
   const [errors, setErrors] = useState({}) // a message for each wrong field, or for the form
@@ -35,8 +36,14 @@ export default function useSave(messages, save) {
     }
 
     // The form is gone if the user opened another page meanwhile. That page then stays open.
-    // The next page replaces the form, so the back button does not return to it.
-    if (form.current) navigate(nextPage, { replace: true })
+    if (!form.current) return
+    if (onSaved) {
+      setIsSaving(false)
+      onSaved(form.current)
+    } else {
+      // The next page replaces the form, so the back button does not return to it.
+      navigate(nextPage, { replace: true })
+    }
   }
 
   return { form, errors, isSaving, handleSubmit }
@@ -55,6 +62,9 @@ function readValues(form) {
 }
 
 function errorsFromApi(error, messages) {
+  // Only a tag gets a 409, when its name is already used. The API has the message for it.
+  if (error.status === 409) return { name: error.message }
+
   const wrong = (error.fields ?? []).filter((field) => field in messages)
   return wrong.length > 0 ? pickMessages(messages, wrong) : { form: error.message }
 }
