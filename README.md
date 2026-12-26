@@ -1,10 +1,10 @@
 # Dogovor
 
-Dogovor (Bosnian for "agreement") will be a client log for freelance web developers. It is a university course project.
+Dogovor (Bosnian for "agreement") is a client log for freelance web developers. It is a university course project.
 
-**What works now:** a FastAPI backend, a PostgreSQL database with all its tables and demo data, and a React app where you can register, log in and log out. The API for clients, projects, change requests, notes and tags works and is tested. A status page shows whether the API and database are running.
+**What works now:** you can register, log in and log out, and add, read, change and delete your own clients, projects, change requests, notes and tags. Home shows what is overdue and what is due next, and the Requests page has filters. The pages fit a phone and a desktop screen. A status page shows whether the API and database are running. The app is a React frontend, a FastAPI backend and a PostgreSQL database, with demo data.
 
-**What is planned:** pages for clients, projects, change requests and notes, and more. None of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
+**What is planned:** a weekly email with open and overdue requests, an MCP server for AI agents, an Ask page that answers from your own notes and requests, and a live version on a public URL. None of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
 
 > **Demo data only.** Use only invented names, emails and notes. Never enter real client data.
 
@@ -148,7 +148,23 @@ npm run dev
 
 You should see `Local: http://localhost:5173/`.
 
-Open http://localhost:5173 in your browser. You should see the **Log in** page. Log in as a demo user from step 5, or click **Create an account**. You should then see **Welcome** and the name.
+Open http://localhost:5173 in your browser. You should see the **Log in** page. Log in as `lejla.demo@example.com` with your `DEMO_PASSWORD`. You should then see Home, with **Welcome, Lejla Demo** and:
+
+- **3 requests are overdue**, with a list of these requests
+- the numbers 5 for **Open** and 2 for **In progress**
+- 3 requests under **Due next**
+
+The due dates count from the day of the seed. If your numbers are different, open a third window in the `backend` folder, run the seed again (step 5, second command) and log in again.
+
+If you click **Create an account** instead, Home shows **Your first steps**, because a new account has no requests.
+
+Look around as Lejla. The menu is at the top, or at the bottom of a narrow window or a phone screen.
+
+1. Click **Clients** in the menu. You should see 3 clients.
+2. Click **Nina Novak**. You should see her company, email and phone, and 2 projects.
+3. Click **Restaurant website**. You should see its description, 3 requests and 2 notes.
+4. Click **Navigation does not open on phones**. You should see the request with the label **Overdue**. The buttons under **Status** save a change at once, so do not click them yet.
+5. Click **Requests** in the menu, then **Overdue**. You should see 3 requests. Choose **Bug** under **Tag**, and 2 of them stay.
 
 Open http://localhost:5173/status. You should see **Everything is working**. This page needs no login.
 
