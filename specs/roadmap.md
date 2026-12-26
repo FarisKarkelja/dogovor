@@ -12,8 +12,8 @@ There are 10 phases, in a fixed order set by the course.
 | 1b | Skeleton | ✅ Done |
 | 2 | Database schema | ✅ Done |
 | 3 | Authentication | ✅ Done |
-| 4 | Core backend | In progress |
-| 5 | Core frontend | Not started |
+| 4 | Core backend | ✅ Done |
+| 5 | Core frontend | In progress |
 | 6 | Automation (n8n) | Not started |
 | 7 | MCP server | Not started |
 | 8 | RAG | Not started |
@@ -115,6 +115,8 @@ Decided in the Phase 4 spec: the MCP tools use the functions in `services/`, wit
 Suggested order: embeddings and search; then the Ask page.
 
 Decided in the Phase 4 spec: the search uses the shared ownership query. A request description and a note each have at most 5,000 characters.
+
+Decided in the Phase 5 spec: a note has no page of its own, so a source on the Ask page links to the note's project. The menu has space for a fifth link.
 
 ### 9. Deployment and CI/CD
 
