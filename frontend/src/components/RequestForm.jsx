@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import useSave from '../hooks/useSave.js'
+import { EARLIEST_DATE } from '../utils/dates.js'
 import { PRIORITIES, STATUSES } from '../utils/requests.js'
 import Field from './Field.jsx'
 import RecordForm from './RecordForm.jsx'
@@ -43,12 +44,11 @@ export default function RequestForm({ title, request, tags, save, cancelTo }) {
         <Field label="Priority" name="priority" defaultValue={request?.priority ?? 'medium'}>
           {makeOptions(PRIORITIES)}
         </Field>
-        {/* A year before 1000 is half-typed: the browser reads "20" as the year 0020. */}
         <Field
           label="Due date"
           name="due_date"
           type="date"
-          min="1000-01-01"
+          min={EARLIEST_DATE}
           optional
           defaultValue={request?.due_date}
           error={errors.due_date}

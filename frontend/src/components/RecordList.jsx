@@ -4,7 +4,7 @@ import { ButtonLink } from './Button.jsx'
 import Card from './Card.jsx'
 
 // A list with its title and a button to add a record. An empty list says so, with the same button.
-// The children are one RecordLink for each record, made with map().
+// The children are one <li> for each record, such as a RecordLink, made with map().
 // A list where nothing can be added has no "addTo". A page with its own title leaves out "title".
 export default function RecordList({ title, emptyTitle, emptyText, addWord, addTo, children }) {
   if (children.length === 0) {

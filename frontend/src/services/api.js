@@ -114,6 +114,33 @@ export async function deleteRequest(id) {
   return callWithToken(`/api/requests/${checkId(id)}`, { method: 'DELETE' })
 }
 
+// A note has id, project_id, content, agreed_on and created_at. The list has the newest date first.
+export async function listNotes(projectId) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/notes`)
+}
+
+export async function getNote(id) {
+  return callWithToken(`/api/notes/${checkId(id)}`)
+}
+
+// The page to edit a note also shows its project and client.
+export async function getNoteAndParents(id) {
+  const note = await getNote(id)
+  return { note, ...(await getProjectAndClient(note.project_id)) }
+}
+
+export async function createNote(projectId, note) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/notes`, withJson('POST', note))
+}
+
+export async function updateNote(id, changes) {
+  return callWithToken(`/api/notes/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteNote(id) {
+  return callWithToken(`/api/notes/${checkId(id)}`, { method: 'DELETE' })
+}
+
 // A tag has id, name and created_at. The list is sorted by name.
 export function listTags() {
   return callWithToken('/api/tags')

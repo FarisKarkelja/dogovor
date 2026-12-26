@@ -19,7 +19,7 @@ export default function LoadState({ error, tryAgain, record }) {
 
   // The API answers 422 for a number that cannot be an id, such as 0.
   if (record && [404, 422].includes(error.status)) {
-    // There is no list of all projects, so a missing project leads to the clients too.
+    // There is no list of all projects or notes, so a missing one leads to the clients too.
     const list = record === 'request' ? 'requests' : 'clients'
     return (
       <Card>
