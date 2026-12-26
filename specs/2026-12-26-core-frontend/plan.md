@@ -50,7 +50,7 @@ The menu starts with Home. Each group below adds its own link, so no commit has 
    - the message for a record that does not exist
    - the line with the path at the top of a page
    - the delete dialog
-   - optional fields and fields with several lines
+   - optional fields
 3. Add the client list, the client page and the forms to add and edit a client.
 
 **Finished when:** a client can be added, read, edited and deleted, with every state from "Behaviour" in `requirements.md`.
@@ -59,7 +59,8 @@ The menu starts with Home. Each group below adds its own link, so no commit has 
 
 1. Add the calls for projects.
 2. Add the list of projects to the client page.
-3. Add the project page with its description, and the forms to add and edit a project.
+3. Add fields with several lines to the shared parts, for the description.
+4. Add the project page with its description, and the forms to add and edit a project.
 
 **Finished when:** a project can be added, read, edited and deleted, and the path line leads back to its client.
 

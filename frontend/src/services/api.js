@@ -15,18 +15,48 @@ export async function getDatabaseStatus() {
 }
 
 export function register(name, email, password) {
-  return post('/api/auth/register', { name, email, password })
+  return call('/api/auth/register', withJson('POST', { name, email, password }))
 }
 
 // Returns the token. A 401 is only a wrong email or password, not an ended session.
 export async function logIn(email, password) {
-  const { access_token } = await post('/api/auth/login', { email, password })
+  const { access_token } = await call('/api/auth/login', withJson('POST', { email, password }))
   return access_token
 }
 
 // Returns the logged-in user, with id, name and email.
 export function getMe() {
   return callWithToken('/api/auth/me')
+}
+
+// A client has id, name, company, email, phone and created_at. An empty optional field is null.
+export function listClients() {
+  return callWithToken('/api/clients')
+}
+
+export async function getClient(id) {
+  return callWithToken(`/api/clients/${checkId(id)}`)
+}
+
+export function createClient(client) {
+  return callWithToken('/api/clients', withJson('POST', client))
+}
+
+export async function updateClient(id, changes) {
+  return callWithToken(`/api/clients/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteClient(id) {
+  return callWithToken(`/api/clients/${checkId(id)}`, { method: 'DELETE' })
+}
+
+// An id can come from the address, so it can be any text. Only a whole number goes into a path.
+// Anything else is a record that does not exist, the same as a 404 from the API.
+function checkId(id) {
+  if (/^\d+$/.test(id)) return id
+  const error = new Error('This record does not exist.')
+  error.status = 404
+  throw error
 }
 
 // Every call that needs a login goes through here, so a refused token is handled once.
@@ -41,21 +71,23 @@ async function callWithToken(path, options = {}) {
   }
 }
 
-function post(path, body) {
-  return call(path, {
-    method: 'POST',
+// The options of a call that sends data.
+function withJson(method, body) {
+  return {
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  })
+  }
 }
 
-// Returns the JSON of a successful answer. Throws an error with a message for the user,
-// and with the status code if the API answered. A 422 also has the names of the wrong fields.
+// Returns the JSON of a successful answer, or null if it has no body, as after a delete.
+// Throws an error with a message for the user, and with the status code if the API answered.
+// A 422 also has the names of the wrong fields.
 async function call(path, options) {
   let response, answer
   try {
     response = await fetch(`${API_URL}${path}`, { ...options, signal: AbortSignal.timeout(10000) })
-    answer = await response.json()
+    answer = response.status === 204 ? null : await response.json()
   } catch {
     throw new Error('The API is not available. Try again in a moment.')
   }

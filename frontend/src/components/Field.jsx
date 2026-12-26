@@ -1,5 +1,6 @@
-// A required input with its label. A screen reader reads the hint and the error with the input.
-export default function Field({ label, name, hint, error, ...inputProps }) {
+// An input with its label, required if it is not marked as optional.
+// A screen reader reads the hint and the error with the input.
+export default function Field({ label, name, optional = false, hint, error, ...inputProps }) {
   const hintId = hint && `${name}-hint`
   const errorId = error && `${name}-error`
 
@@ -7,6 +8,7 @@ export default function Field({ label, name, hint, error, ...inputProps }) {
     <div className="mt-4">
       <label htmlFor={name} className="font-medium">
         {label}
+        {optional && <span className="font-normal text-slate-600"> (optional)</span>}
       </label>
       {hint && (
         <p id={hintId} className="text-slate-600">
@@ -16,7 +18,7 @@ export default function Field({ label, name, hint, error, ...inputProps }) {
       <input
         id={name}
         name={name}
-        required
+        required={!optional}
         aria-invalid={Boolean(error)}
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
         className="mt-1 w-full rounded-md border border-slate-500 px-3 py-3 aria-invalid:border-red-700"

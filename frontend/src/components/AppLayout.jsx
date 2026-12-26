@@ -2,9 +2,13 @@ import { NavLink } from 'react-router'
 
 import { logOut, useAuth } from '../stores/auth.js'
 import Button from './Button.jsx'
-import { HomeIcon } from './Icons.jsx'
+import { ClientsIcon, HomeIcon } from './Icons.jsx'
 
-const LINKS = [{ to: '/', word: 'Home', Icon: HomeIcon }]
+// A link stays active on the pages under its address, such as /clients/7. Home has none.
+const LINKS = [
+  { to: '/', word: 'Home', Icon: HomeIcon },
+  { to: '/clients', word: 'Clients', Icon: ClientsIcon },
+]
 
 // The frame for logged-in users. It has no card, because each page has its own cards.
 export default function AppLayout({ children }) {

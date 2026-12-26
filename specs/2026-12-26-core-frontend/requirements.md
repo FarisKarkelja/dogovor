@@ -148,7 +148,8 @@ The values in brackets are already filled in for a new record.
 | Tag | it is removed from its requests, and the requests stay | stays on `/tags` |
 
 - The dialog is the browser's own `<dialog>` element. "Cancel" and Esc close it.
-- "Delete" is disabled while deleting. An error shows in the dialog.
+- While deleting, "Delete" and "Cancel" are disabled and Esc does nothing, because closing the dialog cannot stop the delete. If the browser closes the dialog anyway, the next page still opens after a success, and an error opens the dialog again.
+- An error shows in the dialog.
 - If the record was already gone (404), this counts as deleted.
 
 ### After saving
