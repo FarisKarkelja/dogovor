@@ -15,6 +15,7 @@ import NewRequestPage from './pages/NewRequestPage.jsx'
 import ProjectPage from './pages/ProjectPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import RequestPage from './pages/RequestPage.jsx'
+import RequestsPage from './pages/RequestsPage.jsx'
 import StatusPage from './pages/StatusPage.jsx'
 import TagsPage from './pages/TagsPage.jsx'
 import { useAuth } from './stores/auth.js'
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/projects/:id" element={<ProjectPage />} />
         <Route path="/projects/:id/edit" element={<EditProjectPage />} />
         <Route path="/projects/:id/requests/new" element={<NewRequestPage />} />
+        <Route path="/requests" element={<RequestsPage />} />
         <Route path="/requests/:id" element={<RequestPage />} />
         <Route path="/requests/:id/edit" element={<EditRequestPage />} />
         <Route path="/tags" element={<TagsPage />} />

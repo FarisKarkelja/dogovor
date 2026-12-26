@@ -8,6 +8,15 @@ export function HomeIcon() {
   )
 }
 
+export function RequestsIcon() {
+  return (
+    <Icon>
+      <path d="M5 4h14v16H5z" />
+      <path d="M9 9h6M9 14h6" />
+    </Icon>
+  )
+}
+
 export function ClientsIcon() {
   return (
     <Icon>

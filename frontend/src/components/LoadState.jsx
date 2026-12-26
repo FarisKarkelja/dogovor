@@ -19,6 +19,8 @@ export default function LoadState({ error, tryAgain, record }) {
 
   // The API answers 422 for a number that cannot be an id, such as 0.
   if (record && [404, 422].includes(error.status)) {
+    // There is no list of all projects, so a missing project leads to the clients too.
+    const list = record === 'request' ? 'requests' : 'clients'
     return (
       <Card>
         <StatusMessage
@@ -26,8 +28,8 @@ export default function LoadState({ error, tryAgain, record }) {
           text={`This ${record} does not exist or was deleted.`}
           dot="bg-red-600"
         />
-        <Link to="/clients" className="mt-2 inline-block py-2 text-accent underline">
-          Go to clients
+        <Link to={`/${list}`} className="mt-2 inline-block py-2 text-accent underline">
+          Go to {list}
         </Link>
       </Card>
     )

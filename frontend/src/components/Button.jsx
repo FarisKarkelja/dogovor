@@ -6,18 +6,23 @@ const KINDS = {
   delete: 'border-transparent bg-red-700 text-white hover:bg-red-800 disabled:bg-slate-500',
 }
 
-const SHAPE = 'rounded-md border px-4 py-3 font-medium'
+const SHAPE = 'rounded-md border py-3 font-medium'
+const NORMAL = 'px-4'
+const NARROW = 'px-2 text-sm sm:px-4 sm:text-base'
 
 // className is only for the place and the width of the button, not for its look.
+// A narrow button is smaller on a phone, so that a row of several buttons fits there.
 export default function Button({
   kind = 'main',
+  narrow = false,
   className = 'mt-4 w-full sm:w-auto',
   ...buttonProps
 }) {
+  const shape = `${SHAPE} ${narrow ? NARROW : NORMAL}`
   return (
     <button
       type="button"
-      className={`cursor-pointer disabled:cursor-default ${SHAPE} ${KINDS[kind]} ${className}`}
+      className={`cursor-pointer disabled:cursor-default ${shape} ${KINDS[kind]} ${className}`}
       {...buttonProps}
     />
   )
@@ -27,7 +32,7 @@ export default function Button({
 export function ButtonLink({ kind = 'main', className = '', ...linkProps }) {
   return (
     <Link
-      className={`inline-block text-center ${SHAPE} ${KINDS[kind]} ${className}`}
+      className={`inline-block text-center ${SHAPE} ${NORMAL} ${KINDS[kind]} ${className}`}
       {...linkProps}
     />
   )

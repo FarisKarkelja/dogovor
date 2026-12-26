@@ -84,6 +84,14 @@ export async function listRequests(projectId) {
   return callWithToken(`/api/projects/${checkId(projectId)}/requests`)
 }
 
+// The requests of all projects. Each one also has its project and client, with id and name.
+// "show" is "overdue" or a status. Without it, the list has all requests.
+export function listAllRequests(show) {
+  if (!show) return callWithToken('/api/requests')
+  const filter = show === 'overdue' ? 'overdue=true' : `status=${show}`
+  return callWithToken(`/api/requests?${filter}`)
+}
+
 export async function getRequest(id) {
   return callWithToken(`/api/requests/${checkId(id)}`)
 }

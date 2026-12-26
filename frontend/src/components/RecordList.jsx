@@ -5,25 +5,30 @@ import Card from './Card.jsx'
 
 // A list with its title and a button to add a record. An empty list says so, with the same button.
 // The children are one RecordLink for each record, made with map().
+// A list where nothing can be added has no "addTo". A page with its own title leaves out "title".
 export default function RecordList({ title, emptyTitle, emptyText, addWord, addTo, children }) {
   if (children.length === 0) {
     return (
       <Card>
-        <h2 className="text-lg font-semibold">{emptyTitle}</h2>
+        <h2 className="text-lg font-semibold wrap-anywhere">{emptyTitle}</h2>
         <p className="mt-2 text-slate-600">{emptyText}</p>
-        <ButtonLink to={addTo} className="mt-4 w-full sm:w-auto">
-          {addWord}
-        </ButtonLink>
+        {addTo && (
+          <ButtonLink to={addTo} className="mt-4 w-full sm:w-auto">
+            {addWord}
+          </ButtonLink>
+        )}
       </Card>
     )
   }
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <ButtonLink to={addTo}>{addWord}</ButtonLink>
-      </div>
+      {title && (
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          {addTo && <ButtonLink to={addTo}>{addWord}</ButtonLink>}
+        </div>
+      )}
       <Card>
         <ul className="divide-y divide-slate-200">{children}</ul>
       </Card>

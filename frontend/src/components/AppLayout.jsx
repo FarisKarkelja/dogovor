@@ -2,11 +2,12 @@ import { NavLink } from 'react-router'
 
 import { logOut, useAuth } from '../stores/auth.js'
 import Button from './Button.jsx'
-import { ClientsIcon, HomeIcon, TagsIcon } from './Icons.jsx'
+import { ClientsIcon, HomeIcon, RequestsIcon, TagsIcon } from './Icons.jsx'
 
 // A link stays active on the pages under its address, such as /clients/7. Home has none.
 const LINKS = [
   { to: '/', word: 'Home', Icon: HomeIcon },
+  { to: '/requests', word: 'Requests', Icon: RequestsIcon },
   { to: '/clients', word: 'Clients', Icon: ClientsIcon },
   { to: '/tags', word: 'Tags', Icon: TagsIcon },
 ]

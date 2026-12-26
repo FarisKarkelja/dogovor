@@ -4,8 +4,8 @@ import { ButtonLink } from '../components/Button.jsx'
 import Card from '../components/Card.jsx'
 import LoadState from '../components/LoadState.jsx'
 import PathLine from '../components/PathLine.jsx'
-import RecordList, { RecordLink } from '../components/RecordList.jsx'
-import RequestFacts from '../components/RequestFacts.jsx'
+import RecordList from '../components/RecordList.jsx'
+import RequestLink from '../components/RequestLink.jsx'
 import useLoad from '../hooks/useLoad.js'
 import { getProjectAndClient, listRequests } from '../services/api.js'
 
@@ -41,12 +41,7 @@ export default function ProjectPage() {
           addTo={`/projects/${project.id}/requests/new`}
         >
           {requests.map((request) => (
-            <RecordLink
-              key={request.id}
-              to={`/requests/${request.id}`}
-              name={request.title}
-              detail={<RequestFacts request={request} />}
-            />
+            <RequestLink key={request.id} request={request} />
           ))}
         </RecordList>
       </div>
