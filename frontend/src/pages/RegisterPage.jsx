@@ -73,7 +73,7 @@ export default function RegisterPage() {
 
       <p className="mt-4">
         Already have an account?{' '}
-        <Link to="/login" className="inline-block py-2 underline">
+        <Link to="/login" className="inline-block py-2 text-accent underline">
           Log in
         </Link>
       </p>

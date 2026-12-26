@@ -3,7 +3,9 @@ import { Navigate, Outlet } from 'react-router'
 
 import { getMe } from '../services/api.js'
 import { setUser, useAuth } from '../stores/auth.js'
+import AppLayout from './AppLayout.jsx'
 import Button from './Button.jsx'
+import Card from './Card.jsx'
 import StatusMessage from './StatusMessage.jsx'
 
 // Shows the page only when the API has accepted the token and returned its user.
@@ -12,8 +14,12 @@ export default function RequireLogin() {
   const user = useAuth((state) => state.user)
 
   if (!token) return <Navigate to="/login" replace />
-  if (!user) return <LoadUser key={token} token={token} /> // the key starts again for a new token
-  return <Outlet />
+  return (
+    <AppLayout>
+      {/* The key starts again for a new token. */}
+      {user ? <Outlet /> : <LoadUser key={token} token={token} />}
+    </AppLayout>
+  )
 }
 
 function LoadUser({ token }) {
@@ -44,9 +50,9 @@ function LoadUser({ token }) {
     : { title: 'Loading…', text: 'Checking your login.', dot: 'bg-slate-400 animate-pulse' }
 
   return (
-    <>
+    <Card>
       <StatusMessage {...message} />
       {error && <Button onClick={tryAgain}>Try again</Button>}
-    </>
+    </Card>
   )
 }

@@ -1,6 +1,21 @@
 @import 'tailwindcss';
 
+/* The one accent colour. Components use its name, such as bg-accent, and never teal. */
+@theme {
+  --color-accent: var(--color-teal-700);
+  --color-accent-hover: var(--color-teal-800);
+}
+
 @layer base {
+  html {
+    scroll-padding-bottom: 5rem; /* keeps a focused element above the menu of a phone */
+  }
+
+  body {
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-slate-900);
     outline-offset: 2px;

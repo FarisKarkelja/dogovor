@@ -1,6 +1,6 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 
-import Layout from './components/Layout.jsx'
+import PublicLayout from './components/PublicLayout.jsx'
 import RequireLogin from './components/RequireLogin.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
@@ -11,17 +11,17 @@ import { useAuth } from './stores/auth.js'
 export default function App() {
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route element={<PublicLayout />}>
         <Route path="/status" element={<StatusPage />} />
         <Route element={<LoggedOutOnly />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
-        <Route element={<RequireLogin />}>
-          <Route path="/" element={<HomePage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+      <Route element={<RequireLogin />}>
+        <Route path="/" element={<HomePage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

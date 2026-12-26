@@ -61,12 +61,12 @@ export default function LoginPage() {
 
       <p className="mt-4">
         New here?{' '}
-        <Link to="/register" className="inline-block py-2 underline">
+        <Link to="/register" className="inline-block py-2 text-accent underline">
           Create an account
         </Link>
       </p>
       <p>
-        <Link to="/status" className="inline-block py-2 underline">
+        <Link to="/status" className="inline-block py-2 text-accent underline">
           App status
         </Link>
       </p>

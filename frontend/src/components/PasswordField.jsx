@@ -20,7 +20,7 @@ export default function PasswordField(props) {
           type="checkbox"
           checked={isShown}
           onChange={(event) => setIsShown(event.target.checked)}
-          className="size-5 accent-slate-900"
+          className="size-5 accent-accent"
         />
         Show password
       </label>
