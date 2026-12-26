@@ -20,10 +20,10 @@ export default function Field({
     <div className="mt-4">
       <label htmlFor={id} className="font-medium">
         {label}
-        {optional && <span className="font-normal text-slate-600"> (optional)</span>}
+        {optional && <span className="font-normal text-quiet"> (optional)</span>}
       </label>
       {hint && (
-        <p id={hintId} className="text-slate-600">
+        <p id={hintId} className="text-quiet">
           {hint}
         </p>
       )}
@@ -33,13 +33,13 @@ export default function Field({
         required={!optional}
         aria-invalid={Boolean(error)}
         aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
-        className="mt-1 block w-full rounded-md border border-slate-500 px-3 py-3 aria-invalid:border-red-700"
+        className="mt-1 block w-full rounded-xl border border-quiet bg-white px-3 py-3 aria-invalid:border-danger"
         {...inputProps}
       >
         {children}
       </Input>
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-red-700">
+        <p id={errorId} role="alert" className="mt-1 text-danger">
           {error}
         </p>
       )}

@@ -80,13 +80,20 @@ export default function TagPicker({ loadedTags, chosenIds, setChosenIds, errors 
   return (
     <fieldset className="mt-4 min-w-0">
       <legend className="font-medium">
-        Tags <span className="font-normal text-slate-600">(optional)</span>
+        Tags <span className="font-normal text-quiet">(optional)</span>
       </legend>
       <div className="mt-1 flex flex-wrap gap-2">
         {tags.map(({ id, name }) => (
-          <TagButton key={id} isChosen={chosenIds.includes(id)} onClick={() => toggle(id)}>
+          <Button
+            key={id}
+            kind={chosenIds.includes(id) ? 'main' : 'secondary'}
+            narrow
+            className="wrap-anywhere"
+            aria-pressed={chosenIds.includes(id)}
+            onClick={() => toggle(id)}
+          >
             {name}
-          </TagButton>
+          </Button>
         ))}
       </div>
 
@@ -105,19 +112,5 @@ export default function TagPicker({ loadedTags, chosenIds, setChosenIds, errors 
         {isAdding ? 'Adding…' : 'Add'}
       </Button>
     </fieldset>
-  )
-}
-
-function TagButton({ isChosen, ...buttonProps }) {
-  const look = isChosen
-    ? 'border-transparent bg-accent text-white hover:bg-accent-hover'
-    : 'border-slate-500 bg-white hover:bg-slate-100'
-  return (
-    <button
-      type="button"
-      aria-pressed={isChosen}
-      className={`cursor-pointer rounded-full border px-3 py-2 wrap-anywhere ${look}`}
-      {...buttonProps}
-    />
   )
 }

@@ -46,8 +46,8 @@ function LoadUser({ token }) {
   }
 
   const message = error
-    ? { title: 'Your account could not be loaded', text: error, dot: 'bg-red-600' }
-    : { title: 'Loading…', text: 'Checking your login.', dot: 'bg-slate-400 animate-pulse' }
+    ? { title: 'Your account could not be loaded', text: error, dot: 'bg-danger' }
+    : { title: 'Loading…', text: 'Checking your login.', dot: 'bg-quiet' }
 
   return (
     <Card>

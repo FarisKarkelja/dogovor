@@ -18,11 +18,11 @@ export default function AppLayout({ children }) {
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-2">
-          <h1 className="text-xl font-bold">Dogovor</h1>
+      <header>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 pt-4">
+          <h1 className="text-section font-bold text-main">dogovor</h1>
           <Menu />
-          <p className="hidden min-w-0 flex-1 truncate text-right text-slate-600 md:block">
+          <p className="hidden min-w-0 flex-1 truncate text-right text-quiet md:block">
             {user?.name}
           </p>
           <Button kind="secondary" className="shrink-0" onClick={logOut}>
@@ -37,14 +37,14 @@ export default function AppLayout({ children }) {
   )
 }
 
-// One menu: a bar at the bottom of a phone, and a part of the top bar on a desktop.
+// One menu: a bar at the bottom of a phone, and a white box in the top bar on a desktop.
 function Menu() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white md:static md:border-t-0"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white md:static md:rounded-2xl md:border-t-0 md:p-1"
     >
-      <ul className="flex md:gap-2">
+      <ul className="flex md:gap-1">
         {LINKS.map(({ to, word, Icon }) => (
           <li key={to} className="flex-1">
             <NavLink to={to} className={linkStyle}>
@@ -58,10 +58,13 @@ function Menu() {
   )
 }
 
-// The focus outline is inside the link, because the edge of a phone screen would cut it off.
+// On a phone, the focus outline is inside the link, because the edge of the screen would cut it
+// off. The active link has a yellow icon there, and is dark green on a desktop.
 function linkStyle({ isActive }) {
   const place =
-    'flex h-16 flex-col items-center justify-center gap-1 text-sm -outline-offset-2 md:h-11 md:flex-row md:gap-2 md:px-3 md:text-base'
-  const look = isActive ? 'font-semibold text-accent' : 'text-slate-600 hover:text-slate-900'
+    'flex h-16 flex-col items-center justify-center gap-1 text-sm max-md:-outline-offset-2 md:h-11 md:flex-row md:gap-2 md:rounded-xl md:px-3 md:text-base'
+  const look = isActive
+    ? 'font-semibold max-md:[&_svg]:fill-yellow md:bg-main md:text-white'
+    : 'text-quiet hover:text-ink'
   return `${place} ${look}`
 }

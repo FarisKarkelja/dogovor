@@ -62,7 +62,7 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 - There is one menu, at the bottom on a phone and at the top on a desktop. Its icons are our own SVG drawings, without a package.
 - Forms have their own page, except for tags, which are edited in their list. Filters are in the address.
 - Every delete is confirmed in one shared dialog, the browser's own `<dialog>` element.
-- There is one accent colour, set in `index.css`, and no dark version.
+- Each colour has one name in `index.css`, and components use only these names. The font is Outfit, from local files. There is no dark version.
 - The full design is in the [Phase 5 spec](2026-12-26-core-frontend/requirements.md).
 
 ## Database

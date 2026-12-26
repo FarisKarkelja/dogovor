@@ -2,14 +2,14 @@
 
 Branch: `feature/phase-5-core-frontend`
 
-There are nine task groups, done in this order, in one pull request: first the frame (2), then one record type at a time. Tags come before requests, because the request form needs tags. Each group ends in one commit, made only after the user approves it and its message. Decisions and reasons are in [requirements.md](requirements.md).
+There are ten task groups, done in this order, in one pull request: first the frame (2), then one record type at a time, then the final look (9). Tags come before requests, because the request form needs tags. Each group ends in one commit, made only after the user approves it and its message. Decisions and reasons are in [requirements.md](requirements.md).
 
 The backend does not change. If a page needs something that the API does not have, the work stops and the user decides.
 
-Groups 2 to 8 are finished only when these are true too:
+Groups 2 to 9 are finished only when these are true too:
 
 - the build succeeds
-- the new pages were checked in the browser at 375 px and at a desktop width
+- the new or changed pages were checked in the browser at 375 px and at a desktop width
 - register, login and logout still work
 
 ## Existing code to reuse
@@ -97,7 +97,20 @@ The menu starts with Home. Each group below adds its own link, so no commit has 
 
 **Finished when:** a note can be added, read, edited and deleted.
 
-## 9. Run instructions
+## 9. Final look
+
+This replaces the style from group 2, as described under "Look" in `requirements.md`. Only the look changes.
+
+1. Change this spec and the line about the look in `tech-stack.md`. The next steps start after the user approves them.
+2. After the user agrees to the download, add the two Outfit files and their licence to `frontend/src/fonts/`.
+3. In `index.css`, set the names of the colours, the font and the focus outline.
+4. Change the shared parts, so that the pages change with them: cards, buttons, fields, labels, lists, the path line, messages, the delete dialog and both page frames.
+5. Add one shared part for the dark green card at the top of the client, project and request page.
+6. Give the home page its new layout.
+
+**Finished when:** every page has the new look, components use only the names of the colours, and the checks under "Look" in `validation.md` pass.
+
+## 10. Run instructions
 
 1. Update `README.md`:
    - what works now and what is still planned

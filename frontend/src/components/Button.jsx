@@ -1,12 +1,12 @@
 import { Link } from 'react-router'
 
 const KINDS = {
-  main: 'border-transparent bg-accent text-white hover:bg-accent-hover disabled:bg-slate-500',
-  secondary: 'border-slate-500 bg-white hover:bg-slate-100 disabled:bg-white disabled:text-slate-500',
-  delete: 'border-transparent bg-red-700 text-white hover:bg-red-800 disabled:bg-slate-500',
+  main: 'border-transparent bg-main text-white hover:bg-main-light disabled:bg-quiet',
+  secondary: 'border-quiet bg-white text-ink hover:bg-page disabled:bg-white disabled:text-quiet',
+  delete: 'border-transparent bg-danger text-white hover:bg-danger/90 disabled:bg-quiet',
 }
 
-const SHAPE = 'rounded-md border py-3 font-medium'
+const SHAPE = 'rounded-xl border py-3 font-medium'
 const NORMAL = 'px-4'
 const NARROW = 'px-2 text-sm sm:px-4 sm:text-base'
 

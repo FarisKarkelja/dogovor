@@ -11,6 +11,7 @@ export default function ClientsPage() {
   return (
     <RecordList
       title="Clients"
+      isPage
       emptyTitle="No clients yet"
       emptyText="Add the first client that you work with."
       addWord="Add client"

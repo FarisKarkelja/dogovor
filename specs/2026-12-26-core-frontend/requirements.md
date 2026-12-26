@@ -10,7 +10,7 @@ A freelancer can manage clients, projects, requests, notes and tags in the brows
 - Pages to list, read, add, edit and delete the five record types
 - A Requests page with filters, and a home page that shows what needs attention
 - One dialog to confirm every delete
-- One accent colour for all pages, including login and register
+- One look for all pages, including login, register and status, with its own colours and font
 - `services/api.js` for update and delete
 - `README.md` and `CLAUDE.md`
 
@@ -43,8 +43,8 @@ A freelancer can manage clients, projects, requests, notes and tags in the brows
 | `/tags` | list, add, rename and delete in place | tags |
 
 - All of these need a login. The endpoints from Phase 4 are enough for every page.
-- Under a client, each page has a line such as "Nina Novak > Table booking" at the top. Its parts are links.
-- `/login`, `/register`, `/status`, logout, ended sessions and unknown addresses work exactly as in the [Phase 3 spec](../2026-12-24-authentication/requirements.md). Only their colours change. A login still always opens `/`.
+- Under a client, each page has a line such as "Nina Novak > Table booking" at the top. Its parts are links. On the page of a project or request it is inside the dark green card, and on a form it is above the white card.
+- `/login`, `/register`, `/status`, logout, ended sessions and unknown addresses work exactly as in the [Phase 3 spec](../2026-12-24-authentication/requirements.md). Only their look changes. A login still always opens `/`.
 
 ### Menu
 
@@ -54,8 +54,8 @@ A freelancer can manage clients, projects, requests, notes and tags in the brows
 
 ### Home
 
-- "Welcome" with the name and email, as now
-- three numbers: overdue, open and in progress. Each one opens the Requests page with that filter.
+- a small "Welcome" line with the name and email
+- three numbers: overdue, open and in progress. Each one opens the Requests page with that filter. Next to the first one it says "requests are overdue", or "request is overdue" for one.
 - all overdue requests
 - due next: the first 5 requests that are not done and not overdue, by due date. Requests without a due date are not in this list.
 
@@ -160,14 +160,66 @@ The page of the record opens. For a note, it is the page of its project. The bac
 
 ## Look
 
-- White cards on a very light grey background, with dark text
-- One accent colour, teal, for main buttons, links and the active menu link. It is set in one place, in `index.css`.
-- Red only for overdue, errors and delete. The dots on `/status` stay as they are.
-- An overdue request has a red "Overdue" label and a red due date.
-- High priority is bold, without a colour.
+Deep green and yellow, rounded, calm and modern. Task group 9 builds it and changes only the look: addresses, forms, filters, loading, errors and the focus work as before.
+
+### Colours
+
+Each colour has one name in `index.css`. Components use only the names.
+
+| Name | Colour | Used for |
+|---|---|---|
+| `page` | `#e4f1ec` | the page behind the cards |
+| `white` | `#ffffff` | cards, and text on dark green and on danger |
+| `main` | `#0b4a3d` | dark green cards, main buttons, links, the active menu link |
+| `main-light` | `#155a4b` | rows on a dark green card, and a main button under the mouse |
+| `yellow` | `#ffd43b` | the number card "In progress"; on dark green: the path, the big number and overdue dates |
+| `ink` | `#10302a` | text |
+| `quiet` | `#47655e` | quiet text, and the borders of fields and white buttons |
+| `quiet-on-dark` | `#cfe6de` | quiet text on dark green |
+| `line` | `#dcebe5` | lines between the records of a list |
+| `danger` | `#b3261e` | overdue, errors and delete |
+| `note` | `#fff3bf` | the card with the notes |
+
+A label always shows its word:
+
+| Label | Name | Background | Text |
+|---|---|---|---|
+| Open | `open` | `#bfe5d8` | `ink` |
+| In progress | `progress` | `#ffe58a` | `ink` |
+| Done | `done` | `#c9d3d0` | `ink` |
+| A tag | `tag` | `#edf4f1` | `ink` |
+| High priority | | `ink` | `white` |
+| Overdue | | `danger` | `white` |
+
+- Low and medium priority are plain text. The due date of an overdue request is `danger` on white and `yellow` on dark green.
+- Text has a contrast of at least 4.5:1. So `danger` is never text on dark green (1.6:1), and `quiet` is never text on yellow (4.48:1).
+- The focus outline has a dark and a white ring, so one of them always shows on white, mint, yellow and dark green.
+- The dots of the messages, also on `/status`, use the same names: `quiet` while loading, `main` when all works, `yellow` when the database is unavailable, and `danger` for an error. The text next to a dot says the same.
+
+### Font and shape
+
+- The font is Outfit, in two local woff2 files, latin and latin-ext, with its licence file. It is not a package and not a link to Google.
+- Page titles are about 32 px and bold, and section titles about 22 px.
+- Cards have no border and 24 px corners. Buttons and fields have 12 px corners.
+- There are no animations, except simple hover colours. The dot of a loading message no longer blinks.
+
+### Pages
+
+- **Top bar:** the name "dogovor", then on a desktop the menu in a white rounded box with the active link white on `main`, then the user and "Log out". On a phone the menu stays at the bottom, and the active icon keeps its dark line and is filled with yellow.
+- **Home on a desktop:** two columns below the "Welcome" line. On the left is one dark green card with the big yellow number and the overdue list on lighter green rows. On the right are two number cards, Open in white and In progress in yellow, and "Due next" below them.
+- **Home on a phone:** all of this in one column, in the same order. Only the two number cards stay side by side.
+- **Client, project and request:** a dark green card at the top with the path, the title, the details and "Edit". A client has no page above it, so its card has no path.
+- **Request:** the status buttons are in a white card below the dark green one, because their error message cannot be read on dark green.
+- **Notes:** a light yellow card, with lines in `yellow` between the notes.
+- **Login, register and status:** a dark green part with the name "dogovor" and the sentence "A client log for freelance web developers". On a desktop it is a side next to the white form card, and on a phone it is above it.
+
+### Links and text
+
+- Links in lists are bold text without an underline until hover or focus. All other links keep the underline.
 - A client's email and phone are links that open the mail or phone app.
 - There is no "Saved" message, because the page with the new data shows it.
-- Text from users is plain text with its line breaks, never HTML. A long word never makes the page scroll sideways.
+- Text from users is plain text with its line breaks, never HTML.
+- Nothing scrolls sideways from 320 px on, also with very long names.
 
 ## Accepted limits
 
@@ -179,7 +231,7 @@ The page of the record opens. For a note, it is the page of its project. The bac
 
 ## Changes to other documents
 
-`roadmap.md` and the Phase 4 `validation.md` get their new status together with this spec. The other changes are made in task group 1, after the user approves this spec.
+`roadmap.md` and the Phase 4 `validation.md` get their new status together with this spec. The other changes are made in task group 1, after the user approves this spec. The line about the look is changed again in task group 9.
 
 - **`roadmap.md`:** Phase 4 is done and Phase 5 is in progress. Add the note from "Recorded for later phases" below to Phase 8.
 - **Phase 4 `validation.md`:** tick the last three boxes. Pull request #6 is merged and both jobs were green.
@@ -187,7 +239,7 @@ The page of the record opens. For a note, it is the page of its project. The bac
   - one menu, at the bottom on a phone and at the top on a desktop, with our own SVG icons
   - forms have their own page, and filters are in the address
   - every delete is confirmed in one shared dialog, the browser's own `<dialog>` element
-  - one accent colour, set in `index.css`, and no dark version
+  - the colours by name in `index.css`, a local font, and no dark version
   - a link to this spec
 
 `CLAUDE.md` and `README.md` change in the last task group. `mission.md` does not change.
@@ -201,7 +253,7 @@ The page of the record opens. For a note, it is the page of its project. The bac
 - No open decision in `tech-stack.md` is due in this phase.
 - The Phase 2 spec decided that the UI asks for confirmation before deleting a client or project, and says that everything under it is deleted permanently. This spec uses one dialog for all five types.
 - The Phase 4 spec decided that an empty optional field is `null`, that a delete has no body in its answer, and that `GET /api/requests` shows what is open and late.
-- The user chose the pages, the menu, the home page, the forms, the delete dialog, the filters, the tags, the overdue label and the style on 26 December 2026.
+- The user chose the pages, the menu, the home page, the forms, the delete dialog, the filters, the tags, the overdue label and a first style on 26 December 2026. After task group 8, the user chose the final look, which replaces that style.
 - `services/api.js` now expects JSON in every answer, so a delete would look like an error.
 - "Request" means a change request from a client, not an HTTP request.
 

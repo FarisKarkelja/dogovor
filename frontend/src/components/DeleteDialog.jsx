@@ -59,16 +59,16 @@ export default function DeleteDialog({ title, warning, remove, onDeleted }) {
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-warning`}
         onCancel={handleEsc}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg p-4 text-slate-900 backdrop:bg-slate-900/50 sm:p-6"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white p-5 text-ink backdrop:bg-ink/50 sm:p-6"
       >
-        <h2 id={`${id}-title`} className="text-lg font-semibold wrap-anywhere">
+        <h2 id={`${id}-title`} className="text-section wrap-anywhere">
           {title}
         </h2>
         <p id={`${id}-warning`} className="mt-2">
           {warning}
         </p>
         {error && (
-          <p role="alert" className="mt-2 text-red-700">
+          <p role="alert" className="mt-2 text-danger">
             {error}
           </p>
         )}

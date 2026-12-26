@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 
-import Button, { ButtonLink } from '../components/Button.jsx'
+import Button from '../components/Button.jsx'
 import Card from '../components/Card.jsx'
 import LoadState from '../components/LoadState.jsx'
 import PathLine from '../components/PathLine.jsx'
+import RecordHeader from '../components/RecordHeader.jsx'
 import RequestFacts from '../components/RequestFacts.jsx'
 import useLoad from '../hooks/useLoad.js'
 import { getRequestAndParents, updateRequest } from '../services/api.js'
@@ -18,29 +19,25 @@ export default function RequestPage() {
 
   const { request, project, client } = data
   return (
-    <>
-      <PathLine client={client} project={project} />
-      <RequestCard loadedRequest={request} />
-    </>
+    <RequestCards loadedRequest={request} path={<PathLine client={client} project={project} />} />
   )
 }
 
-// After a new status, the card shows the request from the API's answer, so "Overdue" is right.
-function RequestCard({ loadedRequest }) {
+// After a new status, the cards show the request from the API's answer, so "Overdue" is right.
+// The status buttons are not on dark green, because their error could not be read there.
+function RequestCards({ loadedRequest, path }) {
   const [request, setRequest] = useState(loadedRequest)
 
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-4">
-        <h2 className="text-lg font-semibold wrap-anywhere">{request.title}</h2>
-        <ButtonLink kind="secondary" to={`/requests/${request.id}/edit`} className="shrink-0">
-          Edit
-        </ButtonLink>
-      </div>
-      <RequestFacts request={request} />
-      <p className="mt-4 wrap-anywhere whitespace-pre-wrap">{request.description}</p>
-      <StatusButtons request={request} onSaved={setRequest} />
-    </Card>
+    <div className="space-y-6">
+      <RecordHeader path={path} title={request.title} editTo={`/requests/${request.id}/edit`}>
+        <RequestFacts request={request} />
+        <p className="mt-4 wrap-anywhere whitespace-pre-wrap">{request.description}</p>
+      </RecordHeader>
+      <Card>
+        <StatusButtons request={request} onSaved={setRequest} />
+      </Card>
+    </div>
   )
 }
 
@@ -69,8 +66,8 @@ function StatusButtons({ request, onSaved }) {
   }
 
   return (
-    <div role="group" aria-labelledby="status-title" className="mt-6">
-      <h3 id="status-title" className="font-medium">
+    <div role="group" aria-labelledby="status-title">
+      <h3 id="status-title" className="text-section">
         Status
       </h3>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -86,10 +83,10 @@ function StatusButtons({ request, onSaved }) {
             {word}
           </Button>
         ))}
-        {isSaving && <span className="text-slate-600">Saving…</span>}
+        {isSaving && <span className="text-quiet">Saving…</span>}
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-red-700">
+        <p role="alert" className="mt-2 text-danger">
           {error}
         </p>
       )}

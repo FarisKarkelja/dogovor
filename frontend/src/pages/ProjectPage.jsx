@@ -1,9 +1,9 @@
 import { useParams } from 'react-router'
 
 import { ButtonLink } from '../components/Button.jsx'
-import Card from '../components/Card.jsx'
 import LoadState from '../components/LoadState.jsx'
 import PathLine from '../components/PathLine.jsx'
+import RecordHeader from '../components/RecordHeader.jsx'
 import RecordList from '../components/RecordList.jsx'
 import RequestLink from '../components/RequestLink.jsx'
 import useLoad from '../hooks/useLoad.js'
@@ -19,20 +19,16 @@ export default function ProjectPage() {
   const { project, client, requests, notes } = data
   return (
     <>
-      <PathLine client={client} />
-      <Card>
-        <div className="flex items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold wrap-anywhere">{project.name}</h2>
-          <ButtonLink kind="secondary" to={`/projects/${project.id}/edit`} className="shrink-0">
-            Edit
-          </ButtonLink>
-        </div>
-
+      <RecordHeader
+        path={<PathLine client={client} />}
+        title={project.name}
+        editTo={`/projects/${project.id}/edit`}
+      >
         {/* An empty description is left out. pre-wrap keeps the line breaks of the text. */}
         {project.description && (
           <p className="mt-4 wrap-anywhere whitespace-pre-wrap">{project.description}</p>
         )}
-      </Card>
+      </RecordHeader>
 
       {/* Side by side only on a wide screen. A long word cannot make a grid column wider. */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -52,6 +48,7 @@ export default function ProjectPage() {
         <div>
           <RecordList
             title="Notes"
+            tone="note"
             emptyTitle="No notes yet"
             emptyText="Add the first note for this project."
             addWord="Add note"
@@ -86,7 +83,7 @@ function NoteItem({ note }) {
   return (
     <li className="py-3">
       <div className="flex items-center justify-between gap-4">
-        <span className="font-medium">{date}</span>
+        <span className="font-bold">{date}</span>
         <ButtonLink
           kind="secondary"
           to={`/notes/${id}/edit`}

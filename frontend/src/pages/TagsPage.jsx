@@ -25,7 +25,7 @@ export default function TagsPage() {
     <div className="space-y-6">
       <Card>
         {/* The title can get the focus from keepFocus. */}
-        <h2 id="tags-title" tabIndex={-1} className="text-lg font-semibold">
+        <h2 id="tags-title" tabIndex={-1} className="text-title">
           Tags
         </h2>
         <NewTagForm reload={reload} />
@@ -36,11 +36,11 @@ export default function TagsPage() {
       <Card>
         {tags.length === 0 ? (
           <>
-            <h2 className="text-lg font-semibold">No tags yet</h2>
-            <p className="mt-2 text-slate-600">Add the first tag with the form above.</p>
+            <h2 className="text-section">No tags yet</h2>
+            <p className="mt-2 text-quiet">Add the first tag with the form above.</p>
           </>
         ) : (
-          <ul className="divide-y divide-slate-200">
+          <ul className="-my-3 divide-y divide-line">
             {tags.map((tag) => (
               <li key={tag.id} className="py-3">
                 {tag.id === editedId ? (
@@ -151,7 +151,7 @@ function ReloadError({ error, reload }) {
       <StatusMessage
         title="The list could not be updated"
         text={`Your change is saved. ${error.message}`}
-        dot="bg-red-600"
+        dot="bg-danger"
       />
       <Button id="tags-try-again" onClick={handleClick}>
         {isLoading ? 'Loading…' : 'Try again'}

@@ -47,7 +47,7 @@ export default function RequestsPage() {
   // The buttons stay while the requests load, so the pressed one keeps the focus.
   return (
     <>
-      <h2 className="text-lg font-semibold">Requests</h2>
+      <h2 className="text-title">Requests</h2>
       <div role="group" aria-label="Show" className="mt-4 flex flex-wrap gap-1 sm:gap-2">
         {[['', 'All'], ...Object.entries(FILTERS)].map(([value, word]) => (
           <Button

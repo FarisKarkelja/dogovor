@@ -1,8 +1,7 @@
 import { useParams } from 'react-router'
 
-import { ButtonLink } from '../components/Button.jsx'
-import Card from '../components/Card.jsx'
 import LoadState from '../components/LoadState.jsx'
+import RecordHeader from '../components/RecordHeader.jsx'
 import RecordList, { RecordLink } from '../components/RecordList.jsx'
 import useLoad from '../hooks/useLoad.js'
 import { getClient, listProjects } from '../services/api.js'
@@ -43,14 +42,7 @@ async function loadPage(id) {
 function ClientCard({ client }) {
   const { id, name, company, email, phone } = client
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-4">
-        <h2 className="text-lg font-semibold wrap-anywhere">{name}</h2>
-        <ButtonLink kind="secondary" to={`/clients/${id}/edit`} className="shrink-0">
-          Edit
-        </ButtonLink>
-      </div>
-
+    <RecordHeader title={name} editTo={`/clients/${id}/edit`}>
       {/* An empty field is left out. */}
       <dl className="wrap-anywhere">
         {company && <Detail word="Company">{company}</Detail>}
@@ -65,14 +57,14 @@ function ClientCard({ client }) {
           </Detail>
         )}
       </dl>
-    </Card>
+    </RecordHeader>
   )
 }
 
 function Detail({ word, children }) {
   return (
     <div className="mt-4">
-      <dt className="text-slate-600">{word}</dt>
+      <dt className="text-quiet-on-dark">{word}</dt>
       <dd>{children}</dd>
     </div>
   )
@@ -81,7 +73,7 @@ function Detail({ word, children }) {
 // Opens the mail or phone app of the device.
 function ContactLink({ href, children }) {
   return (
-    <a href={href} className="inline-block py-2 text-accent underline">
+    <a href={href} className="inline-block py-2 underline">
       {children}
     </a>
   )

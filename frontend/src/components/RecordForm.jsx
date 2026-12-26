@@ -18,12 +18,12 @@ export default function RecordForm({
   // own name and email, so autoComplete is off.
   return (
     <form ref={form} noValidate autoComplete="off" onSubmit={handleSubmit}>
-      {title && <h2 className="text-lg font-semibold">{title}</h2>}
+      {title && <h2 className="text-title">{title}</h2>}
 
       {children}
 
       {errors.form && (
-        <p role="alert" className="mt-4 text-red-700">
+        <p role="alert" className="mt-4 text-danger">
           {errors.form}
         </p>
       )}

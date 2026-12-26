@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 // the client, and the project and the request if there are any.
 export default function PathLine({ client, project, request }) {
   return (
-    <nav aria-label="Path" className="mb-2">
+    <nav aria-label="Path" className="mb-2 text-main in-data-dark:text-yellow">
       <PathLink to={`/clients/${client.id}`}>{client.name}</PathLink>
       {project && (
         <>
@@ -24,7 +24,7 @@ export default function PathLine({ client, project, request }) {
 
 function PathLink({ to, children }) {
   return (
-    <Link to={to} className="inline-block py-2 wrap-anywhere text-accent underline">
+    <Link to={to} className="inline-block py-2 wrap-anywhere underline">
       {children}
     </Link>
   )

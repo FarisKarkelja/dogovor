@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 
 import { ButtonLink } from '../components/Button.jsx'
-import Card from '../components/Card.jsx'
+import Card, { CardLink } from '../components/Card.jsx'
 import LoadState from '../components/LoadState.jsx'
 import RecordList from '../components/RecordList.jsx'
 import RequestLink from '../components/RequestLink.jsx'
@@ -18,10 +18,10 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <h2 className="text-lg font-semibold wrap-anywhere">Welcome, {user.name}</h2>
-        <p className="mt-2 wrap-anywhere text-slate-600">{user.email}</p>
-      </Card>
+      <div className="flex flex-wrap gap-x-3 wrap-anywhere">
+        <h2 className="font-semibold">Welcome, {user.name}</h2>
+        <p className="text-quiet">{user.email}</p>
+      </div>
       {requests.length === 0 ? <FirstSteps /> : <Attention requests={requests} />}
     </div>
   )
@@ -30,8 +30,8 @@ export default function HomePage() {
 function FirstSteps() {
   return (
     <Card>
-      <h2 className="text-lg font-semibold">Your first steps</h2>
-      <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-600">
+      <h2 className="text-section">Your first steps</h2>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-quiet">
         <li>Add a client.</li>
         <li>Open the client and add a project.</li>
         <li>Open the project and add a request.</li>
@@ -54,25 +54,15 @@ function Attention({ requests }) {
     .filter((request) => request.due_date && request.status !== 'done' && !request.overdue)
     .slice(0, 5)
 
+  // Two columns only on a wide screen. A long word cannot make a grid column wider.
   return (
-    <>
-      <ul className="grid grid-cols-3 gap-2 sm:gap-4">
-        <NumberLink show="overdue" number={overdue.length} />
-        <NumberLink show="open" number={open.length} />
-        <NumberLink show="in_progress" number={inProgress.length} />
-      </ul>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <OverdueCard requests={overdue} />
       <div>
-        <RecordList
-          title="Overdue"
-          emptyTitle="Nothing is overdue"
-          emptyText="No unfinished request is past its due date."
-        >
-          {overdue.map((request) => (
-            <RequestLink key={request.id} request={request} />
-          ))}
-        </RecordList>
-      </div>
-      <div>
+        <ul className="mb-6 grid grid-cols-2 gap-4">
+          <NumberLink show="open" number={open.length} />
+          <NumberLink show="in_progress" number={inProgress.length} tone="yellow" />
+        </ul>
         <RecordList
           title="Due next"
           emptyTitle="Nothing is due next"
@@ -83,21 +73,47 @@ function Attention({ requests }) {
           ))}
         </RecordList>
       </div>
-    </>
+    </div>
   )
 }
 
-// A number that opens the Requests page with the same filter.
-function NumberLink({ show, number }) {
+// The number of overdue requests, which opens the Requests page, and the list of all of them.
+function OverdueCard({ requests }) {
+  const words = requests.length === 1 ? 'request is overdue' : 'requests are overdue'
+  return (
+    <Card tone="main">
+      <h2 className="text-section">
+        <Link to="/requests?show=overdue" className="group flex items-center gap-4 rounded-xl">
+          <span className="text-7xl font-bold text-yellow">{requests.length}</span>
+          <span className="group-hover:underline group-focus-visible:underline">{words}</span>
+        </Link>
+      </h2>
+      {requests.length === 0 ? (
+        <>
+          <h3 className="mt-4 font-bold">Nothing is overdue</h3>
+          <p className="text-quiet-on-dark">No unfinished request is past its due date.</p>
+        </>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {requests.map((request) => (
+            <RequestLink key={request.id} request={request} />
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+// A card with a number that opens the Requests page with the same filter.
+function NumberLink({ show, number, tone }) {
   return (
     <li>
-      <Link
-        to={`/requests?show=${show}`}
-        className="block rounded-lg border border-slate-200 bg-white px-2 py-4 text-center hover:bg-slate-100"
-      >
-        <span className="block text-2xl font-bold">{number}</span>
-        <span className="text-accent underline">{FILTERS[show]}</span>
-      </Link>
+      <CardLink to={`/requests?show=${show}`} tone={tone}>
+        <span className="block text-5xl font-bold">{number}</span>
+        <span className="mt-1 block font-medium group-hover:underline group-focus-visible:underline">
+          {FILTERS[show]}
+        </span>
+      </CardLink>
     </li>
   )
 }

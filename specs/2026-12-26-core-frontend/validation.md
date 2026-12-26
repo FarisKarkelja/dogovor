@@ -19,6 +19,14 @@ Start the backend and the frontend, and create both accounts on the register pag
 - [ ] A screen reader gets only the word of each link, because the icons have `aria-hidden`.
 - [ ] The path line, such as "Demo Bistro > Demo website", leads back to the client and the project.
 
+**Look**
+
+- [ ] Every page has the new colours, corners and font, also the letters č, ć, đ, š and ž. The font files come from the app's own address.
+- [ ] Every label shows its word: Open, In progress, Done, High priority, Overdue and the tags.
+- [ ] Text has a contrast of at least 4.5:1 on white, mint, yellow, the notes card and dark green. This includes quiet text, links, labels, buttons and error messages.
+- [ ] With the Tab key, the focus outline is visible on white, mint, yellow and dark green.
+- [ ] At 320 px nothing scrolls sideways, also with a name of 200 letters without a space.
+
 **Every record type: client, project, request, note, tag**
 
 - [ ] It can be added, read, edited and deleted, and each change is still there after a refresh.
@@ -55,7 +63,7 @@ Start the backend and the frontend, and create both accounts on the register pag
 - [ ] A half-typed due date shows a message next to the field, and the saved due date does not change. The same happens with only "20" as the year.
 - [ ] With the browser's time zone set to New York and then to Tokyo, a saved date shows the same day in the list, on the page and in the form.
 - [ ] With a time zone where the local date is not the UTC date, a new note starts with the local date.
-- [ ] A due date of yesterday is overdue, with the red label and date. Today, tomorrow, no due date and a done request are not.
+- [ ] A due date of yesterday is overdue, with the red label. Its date is red on white and yellow on dark green. Today, tomorrow, no due date and a done request are not.
 - [ ] The three status buttons save at once, and the overdue label changes with them. With the backend stopped, an error shows and the old status stays.
 
 **Filters**
@@ -140,11 +148,13 @@ Run these in the project folder.
 git diff main --stat -- backend .github frontend/package.json frontend/package-lock.json frontend/.env.example
 Get-ChildItem frontend\src -Recurse -Include *.js, *.jsx | Select-String -Pattern "innerHTML" -SimpleMatch
 Get-ChildItem frontend\src -Recurse -Include *.js, *.jsx | Select-String -Pattern "fetch(" -SimpleMatch
+Get-ChildItem frontend\src -Recurse -Include *.jsx, *.css | Select-String -Pattern "(slate|teal|red|green|amber)-\d", "googleapis", "gstatic"
 ```
 
 - [ ] The first command prints nothing: no change in the backend, workflow, packages or variables.
 - [ ] The second command prints nothing, also not for `dangerouslySetInnerHTML`.
 - [ ] The third command finds only `services/api.js`.
+- [ ] The fourth command prints nothing: no colour without a name of our own, and no link to Google.
 
 ## No secrets or real data
 

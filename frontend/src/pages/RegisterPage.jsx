@@ -52,7 +52,7 @@ export default function RegisterPage() {
   // noValidate and method="post" have the same reasons as on the login page.
   return (
     <form ref={form} method="post" noValidate onSubmit={handleSubmit}>
-      <h2 className="text-lg font-semibold">Create an account</h2>
+      <h2 className="text-title">Create an account</h2>
 
       <Field label="Name" name="name" autoComplete="name" error={errors.name} />
       <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
@@ -63,7 +63,7 @@ export default function RegisterPage() {
       />
 
       {errors.form && (
-        <p role="alert" className="mt-2 text-red-700">
+        <p role="alert" className="mt-2 text-danger">
           {errors.form}
         </p>
       )}
@@ -73,7 +73,7 @@ export default function RegisterPage() {
 
       <p className="mt-4">
         Already have an account?{' '}
-        <Link to="/login" className="inline-block py-2 text-accent underline">
+        <Link to="/login" className="inline-block py-2 text-main underline">
           Log in
         </Link>
       </p>

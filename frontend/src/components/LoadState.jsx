@@ -4,7 +4,7 @@ import Button from './Button.jsx'
 import Card from './Card.jsx'
 import StatusMessage from './StatusMessage.jsx'
 
-const LOADING = { title: 'Loading…', text: 'Getting your data.', dot: 'bg-slate-400 animate-pulse' }
+const LOADING = { title: 'Loading…', text: 'Getting your data.', dot: 'bg-quiet' }
 
 // What a page shows until it has its data: that it is loading, or what went wrong.
 // "record" is the word for what the page shows, such as "client". A list has none.
@@ -26,9 +26,9 @@ export default function LoadState({ error, tryAgain, record }) {
         <StatusMessage
           title="Not found"
           text={`This ${record} does not exist or was deleted.`}
-          dot="bg-red-600"
+          dot="bg-danger"
         />
-        <Link to={`/${list}`} className="mt-2 inline-block py-2 text-accent underline">
+        <Link to={`/${list}`} className="mt-2 inline-block py-2 text-main underline">
           Go to {list}
         </Link>
       </Card>
@@ -37,7 +37,7 @@ export default function LoadState({ error, tryAgain, record }) {
 
   return (
     <Card>
-      <StatusMessage title="This page could not be loaded" text={error.message} dot="bg-red-600" />
+      <StatusMessage title="This page could not be loaded" text={error.message} dot="bg-danger" />
       <Button onClick={tryAgain}>Try again</Button>
     </Card>
   )
