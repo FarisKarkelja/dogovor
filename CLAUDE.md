@@ -71,6 +71,27 @@ The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) ov
 - **"Request" means a change request** from a client, not an HTTP request.
 - **Several ways in, one ownership rule:** the web app, the weekly n8n email, the MCP server and the Ask page all use the same records. Each one must limit results to a single freelancer. Requests and notes sit two levels below the client, so check ownership through project and client.
 
+### Folders in `frontend/src`
+
+- `pages/`: one file per address. The addresses are in `App.jsx`, and a page that needs a login goes inside `RequireLogin`.
+- `components/`: the parts that pages share, the page frames, and one form per record type
+- `hooks/`: loading and saving
+- `services/api.js`: every API call
+- `stores/auth.js`: the token and the logged-in user
+- `utils/`: dates, and the words for status, priority and filters
+- `fonts/`: the local font files
+
+### Shared parts for a new page
+
+Use these instead of writing new ones. `EditProjectPage.jsx` and `ProjectForm.jsx` show most of them together.
+
+- **Loading:** the hook `useLoad`, with `LoadState` for loading, errors, "Try again" and a missing record. Define the load function outside the component, or it loads again and again.
+- **Forms:** the hook `useSave`, with `RecordForm` around the fields. Each field is a `Field`, also a dropdown list or a text with several lines.
+- **A record's page:** `RecordHeader` for the dark green card at the top, with `PathLine` for the way back.
+- **Lists:** `RecordList` with a `RecordLink` for each record, or a `RequestLink` for a request.
+- **Delete:** `DeleteDialog`, always outside the form.
+- **Look:** `Card`, and `Button` or `ButtonLink`.
+
 ## Rules that are easy to break
 
 - Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
@@ -84,6 +105,8 @@ The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) ov
 - Tests use the separate PostgreSQL test database, never SQLite or the development database. Gemini is always mocked.
 - PostgreSQL 18 runs directly on Windows, not in Docker. `psql` is not on PATH: use `C:\Program Files\PostgreSQL\18\bin\psql.exe`.
 - All frontend API calls go in `services/api.js`.
+- Show a date, or get today's date, only with `utils/dates.js`. A `Date` object can move a date by a day.
+- Use colours only by their names in `index.css`, such as `bg-main`. The colours of Tailwind are switched off.
 - On the Ask page, the backend builds the source list from the retrieved records, never from the model's text.
 - Do not use pgvector, a separate vector database, or any feature that ties the app to one hosting provider.
 - Never read, print or commit `.env` files.

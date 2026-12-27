@@ -8,23 +8,23 @@ const STATES = {
   loading: {
     title: 'Checking…',
     text: 'Checking the API and the database.',
-    dot: 'bg-slate-400 animate-pulse',
+    dot: 'bg-quiet',
   },
   working: {
     title: 'Everything is working',
     text: 'The API and the database are running.',
-    dot: 'bg-green-600',
+    dot: 'bg-main',
   },
   databaseUnavailable: {
     title: 'Database unavailable',
     text: 'The API is running, but the database does not answer.',
-    dot: 'bg-amber-500',
+    dot: 'bg-yellow',
     isError: true,
   },
   apiUnreachable: {
     title: 'API unreachable',
     text: 'The API does not answer. Check that the backend is running.',
-    dot: 'bg-red-600',
+    dot: 'bg-danger',
     isError: true,
   },
 }

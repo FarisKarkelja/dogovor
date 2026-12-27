@@ -15,18 +15,156 @@ export async function getDatabaseStatus() {
 }
 
 export function register(name, email, password) {
-  return post('/api/auth/register', { name, email, password })
+  return call('/api/auth/register', withJson('POST', { name, email, password }))
 }
 
 // Returns the token. A 401 is only a wrong email or password, not an ended session.
 export async function logIn(email, password) {
-  const { access_token } = await post('/api/auth/login', { email, password })
+  const { access_token } = await call('/api/auth/login', withJson('POST', { email, password }))
   return access_token
 }
 
 // Returns the logged-in user, with id, name and email.
 export function getMe() {
   return callWithToken('/api/auth/me')
+}
+
+// A client has id, name, company, email, phone and created_at. An empty optional field is null.
+export function listClients() {
+  return callWithToken('/api/clients')
+}
+
+export async function getClient(id) {
+  return callWithToken(`/api/clients/${checkId(id)}`)
+}
+
+export function createClient(client) {
+  return callWithToken('/api/clients', withJson('POST', client))
+}
+
+export async function updateClient(id, changes) {
+  return callWithToken(`/api/clients/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteClient(id) {
+  return callWithToken(`/api/clients/${checkId(id)}`, { method: 'DELETE' })
+}
+
+// A project has id, client_id, name, description and created_at. An empty description is null.
+export async function listProjects(clientId) {
+  return callWithToken(`/api/clients/${checkId(clientId)}/projects`)
+}
+
+export async function getProject(id) {
+  return callWithToken(`/api/projects/${checkId(id)}`)
+}
+
+// The pages of a project also show its client. It loads second, because the project has its id.
+export async function getProjectAndClient(id) {
+  const project = await getProject(id)
+  return { project, client: await getClient(project.client_id) }
+}
+
+export async function createProject(clientId, project) {
+  return callWithToken(`/api/clients/${checkId(clientId)}/projects`, withJson('POST', project))
+}
+
+export async function updateProject(id, changes) {
+  return callWithToken(`/api/projects/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteProject(id) {
+  return callWithToken(`/api/projects/${checkId(id)}`, { method: 'DELETE' })
+}
+
+// A request is a change that a client asks for, not an HTTP request. It has id, project_id, title,
+// description, status, priority, due_date, overdue, tags and created_at. An empty due date is null.
+// To save tags, "tag_ids" has the ids of all tags that the request should have.
+export async function listRequests(projectId) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/requests`)
+}
+
+// The requests of all projects. Each one also has its project and client, with id and name.
+// "show" is "overdue" or a status. Without it, the list has all requests.
+export function listAllRequests(show) {
+  if (!show) return callWithToken('/api/requests')
+  const filter = show === 'overdue' ? 'overdue=true' : `status=${show}`
+  return callWithToken(`/api/requests?${filter}`)
+}
+
+export async function getRequest(id) {
+  return callWithToken(`/api/requests/${checkId(id)}`)
+}
+
+// The pages of a request also show its project and client.
+export async function getRequestAndParents(id) {
+  const request = await getRequest(id)
+  return { request, ...(await getProjectAndClient(request.project_id)) }
+}
+
+export async function createRequest(projectId, request) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/requests`, withJson('POST', request))
+}
+
+export async function updateRequest(id, changes) {
+  return callWithToken(`/api/requests/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteRequest(id) {
+  return callWithToken(`/api/requests/${checkId(id)}`, { method: 'DELETE' })
+}
+
+// A note has id, project_id, content, agreed_on and created_at. The list has the newest date first.
+export async function listNotes(projectId) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/notes`)
+}
+
+export async function getNote(id) {
+  return callWithToken(`/api/notes/${checkId(id)}`)
+}
+
+// The page to edit a note also shows its project and client.
+export async function getNoteAndParents(id) {
+  const note = await getNote(id)
+  return { note, ...(await getProjectAndClient(note.project_id)) }
+}
+
+export async function createNote(projectId, note) {
+  return callWithToken(`/api/projects/${checkId(projectId)}/notes`, withJson('POST', note))
+}
+
+export async function updateNote(id, changes) {
+  return callWithToken(`/api/notes/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteNote(id) {
+  return callWithToken(`/api/notes/${checkId(id)}`, { method: 'DELETE' })
+}
+
+// A tag has id, name and created_at. The list is sorted by name.
+export function listTags() {
+  return callWithToken('/api/tags')
+}
+
+export function createTag(tag) {
+  return callWithToken('/api/tags', withJson('POST', tag))
+}
+
+export async function updateTag(id, changes) {
+  return callWithToken(`/api/tags/${checkId(id)}`, withJson('PATCH', changes))
+}
+
+export async function deleteTag(id) {
+  return callWithToken(`/api/tags/${checkId(id)}`, { method: 'DELETE' })
+}
+
+// An id can come from the address, so it can be any text. Only a whole number goes into a path.
+// Anything else is a record that does not exist, the same as a 404 from the API.
+function checkId(id) {
+  if (/^\d+$/.test(id)) return id
+  const error = new Error('This record does not exist.')
+  error.status = 404
+  throw error
 }
 
 // Every call that needs a login goes through here, so a refused token is handled once.
@@ -41,21 +179,23 @@ async function callWithToken(path, options = {}) {
   }
 }
 
-function post(path, body) {
-  return call(path, {
-    method: 'POST',
+// The options of a call that sends data.
+function withJson(method, body) {
+  return {
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  })
+  }
 }
 
-// Returns the JSON of a successful answer. Throws an error with a message for the user,
-// and with the status code if the API answered. A 422 also has the names of the wrong fields.
+// Returns the JSON of a successful answer, or null if it has no body, as after a delete.
+// Throws an error with a message for the user, and with the status code if the API answered.
+// A 422 also has the names of the wrong fields.
 async function call(path, options) {
   let response, answer
   try {
     response = await fetch(`${API_URL}${path}`, { ...options, signal: AbortSignal.timeout(10000) })
-    answer = await response.json()
+    answer = response.status === 204 ? null : await response.json()
   } catch {
     throw new Error('The API is not available. Try again in a moment.')
   }

@@ -226,14 +226,14 @@ git diff main --stat -- frontend backend/requirements.txt backend/migrations .gi
 
 The user pushes the branch and creates the pull request.
 
-- [ ] The backend test job is green.
-- [ ] The frontend build job is green.
+- [x] The backend test job is green.
+- [x] The frontend build job is green.
 
 ## Phase 4 is done when
 
 - [x] The CRUD endpoints for clients, projects, requests, notes and tags are validated and tested.
 - [x] Tests prove that one user can never read or change another user's data.
 - [x] All tests pass.
-- [ ] The pull request is merged.
+- [x] The pull request is merged.
 
 After the merge, Phase 4 is marked ✅ in `roadmap.md` on the next branch, never directly on main.

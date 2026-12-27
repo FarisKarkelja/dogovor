@@ -40,9 +40,9 @@ export default function LoginPage() {
   // the address bar even if the browser ever sends the form itself.
   return (
     <form method="post" noValidate onSubmit={handleSubmit}>
-      <h2 className="text-lg font-semibold">Log in</h2>
+      <h2 className="text-title">Log in</h2>
       {notice && (
-        <p role="alert" className="mt-2 text-slate-600">
+        <p role="alert" className="mt-2 text-quiet">
           {notice}
         </p>
       )}
@@ -51,7 +51,7 @@ export default function LoginPage() {
       <PasswordField autoComplete="current-password" />
 
       {error && (
-        <p role="alert" className="mt-2 text-red-700">
+        <p role="alert" className="mt-2 text-danger">
           {error}
         </p>
       )}
@@ -61,12 +61,12 @@ export default function LoginPage() {
 
       <p className="mt-4">
         New here?{' '}
-        <Link to="/register" className="inline-block py-2 underline">
+        <Link to="/register" className="inline-block py-2 text-main underline">
           Create an account
         </Link>
       </p>
       <p>
-        <Link to="/status" className="inline-block py-2 underline">
+        <Link to="/status" className="inline-block py-2 text-main underline">
           App status
         </Link>
       </p>
