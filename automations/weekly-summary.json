@@ -10,14 +10,13 @@
               "triggerAtDay": [
                 1
               ],
-              "triggerAtHour": 8,
-              "triggerAtMinute": 0
+              "triggerAtHour": 8
             }
           ]
         },
         "misfirePolicy": "coalesce_owner"
       },
-      "id": "5d08f759-af27-4e43-8bd1-de98a33deb21",
+      "id": "cb26553c-5434-4058-ad1f-0ce2344a7e29",
       "name": "Every Monday at 8:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
@@ -28,7 +27,7 @@
     },
     {
       "parameters": {},
-      "id": "07785b5a-407f-4103-9655-b08600ea9cf7",
+      "id": "c2309903-c3d0-45e1-b7a3-d481079906f1",
       "name": "Run by hand",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -43,7 +42,7 @@
         "query": "SELECT u.name, u.email,\n       count(*) FILTER (WHERE r.due_date < CURRENT_DATE)::int  AS overdue,\n       count(*) FILTER (WHERE r.status = 'open')::int          AS open,\n       count(*) FILTER (WHERE r.status = 'in_progress')::int   AS in_progress,\n       json_agg(json_build_object(\n         'part', CASE WHEN r.due_date < CURRENT_DATE      THEN 'overdue'\n                      WHEN r.due_date <= CURRENT_DATE + 7 THEN 'week'\n                      ELSE 'later' END,\n         'title', r.title, 'client', c.name, 'project', p.name,\n         'status', r.status, 'priority', r.priority,\n         'due', to_char(r.due_date, 'FMDD Mon YYYY')\n       ) ORDER BY r.due_date NULLS LAST, r.id)                 AS requests\nFROM users u\nJOIN clients c  ON c.user_id = u.id\nJOIN projects p ON p.client_id = c.id\nJOIN requests r ON r.project_id = p.id\nWHERE r.status <> 'done' AND u.email NOT LIKE '%@example.com'\nGROUP BY u.id",
         "options": {}
       },
-      "id": "edcbc64f-8f75-4f67-8b82-6f379eabc308",
+      "id": "126912da-d598-4b4f-8c37-57024c015435",
       "name": "Read unfinished requests",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
@@ -53,14 +52,20 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "postgres": {
+          "id": "JrpQalrFW6ELDd2r",
+          "name": "Dogovor database"
+        }
+      }
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
         "jsCode": "// Writes one email from one row: the numbers and the requests of one freelancer.\nconst { name, email, overdue, open, in_progress, requests } = $json\n\n// The same words as in the app, in frontend/src/utils/requests.js.\nconst STATUSES = { open: 'Open', in_progress: 'In progress' }\nconst PRIORITIES = { low: 'Low', medium: 'Medium', high: 'High' }\n\n// Every text from a user goes through this, so it shows as plain text and never works as HTML.\nconst safe = (text) => text.replace(/[&<>\"']/g, (sign) => `&#${sign.charCodeAt(0)};`)\n\nconst showRequest = ({ title, client, project, due, status, priority }) => {\n  const facts = [STATUSES[status], `${PRIORITIES[priority]} priority`]\n  if (due) facts.unshift(`Due ${due}`)\n  return `\n<p style=\"margin: 0 0 16px\">\n  <strong>${safe(title)}</strong><br>\n  ${safe(client)}, ${safe(project)}<br>\n  <span style=\"color: #47655e\">${facts.join(' · ')}</span>\n</p>`\n}\n\n// A part without requests is left out.\nconst showPart = (part, heading, color = 'inherit') => {\n  const inPart = requests.filter((request) => request.part === part)\n  if (inPart.length === 0) return ''\n  return `\n<h2 style=\"margin: 24px 0 8px; font-size: 20px; color: ${color}\">${heading}</h2>\n${inPart.map(showRequest).join('')}`\n}\n\nconst html = `\n<div style=\"max-width: 600px; font-family: Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #10302a; word-break: break-word\">\n<p>\n  Hi ${safe(name)},<br>\n  ${overdue} overdue · ${open} open · ${in_progress} in progress\n</p>\n${showPart('overdue', 'Overdue', '#b3261e')}\n${showPart('week', 'Due in the next 7 days')}\n${showPart('later', 'Later or no due date')}\n</div>`\n\nconst subject = `Your week in Dogovor: ${overdue} overdue, ${requests.length} unfinished`\n\nreturn { json: { email, subject, html } }"
       },
-      "id": "6fa47930-43a4-40fa-b5af-8853781b3734",
+      "id": "21a2f25d-74ea-457b-83a0-5f199717b8a3",
       "name": "Write emails",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -78,7 +83,7 @@
           "appendAttribution": false
         }
       },
-      "id": "bcbee3e0-1aa8-40ec-89f8-3cb1edcdcea9",
+      "id": "ee22fb65-8c90-45a3-ab15-a33f047756fa",
       "name": "Send email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.3,
@@ -86,13 +91,20 @@
         768,
         96
       ],
+      "webhookId": "564df655-caa3-4ab4-989f-53735521fa7c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "yhC02d62xHdo15rr",
+          "name": "Gmail Dogovor"
+        }
+      },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
         "errorMessage": "At least one email was not sent. Open the step \"Send email\" to see the error."
       },
-      "id": "123eab34-64cc-4138-b839-ce06333b27f2",
+      "id": "e9346b72-ed17-46aa-b9f4-115c39acb3cd",
       "name": "Mark run as failed",
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
@@ -102,6 +114,7 @@
       ]
     }
   ],
+  "pinData": {},
   "connections": {
     "Every Monday at 8:00": {
       "main": [
@@ -160,9 +173,21 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Europe/Sarajevo"
-  }
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Sarajevo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "396f440c-fd53-498c-92c2-f8b93a5dffb6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8509c2956cee8d384a972adac175f18b057ab8b96b685c1eb1410ddbe63758f5"
+  },
+  "nodeGroups": [],
+  "id": "QbLKMvUftVWPeR5e",
+  "tags": []
 }

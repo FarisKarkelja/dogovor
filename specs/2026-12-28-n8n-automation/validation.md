@@ -62,36 +62,36 @@ ORDER BY table_name, column_name;
 
 Run the workflow by hand and compare on the same day.
 
-- [ ] For both accounts, the three numbers are the same as on Home.
-- [ ] The part "Overdue" has the same requests in the same order as "Overdue" on the Requests page.
-- [ ] Today and today + 7 are in "Due in the next 7 days". Today + 8 and the one without a date are in "Later or no due date".
-- [ ] The done request is missing, and every other request is there once.
-- [ ] Client, project, due date, status and priority are the same as in the app.
-- [ ] The title with `<img` shows as plain text.
-- [ ] The email is easy to read on a phone and on a desktop.
-- [ ] After the overdue requests of one account are done, its next email has no part "Overdue".
+- [x] For both accounts, the three numbers are the same as on Home.
+- [x] The part "Overdue" has the same requests in the same order as "Overdue" on the Requests page.
+- [x] Today and today + 7 are in "Due in the next 7 days". Today + 8 and the one without a date are in "Later or no due date".
+- [x] The done request is missing, and every other request is there once.
+- [x] Client, project, due date, status and priority are the same as in the app.
+- [x] The title with `<img` shows as plain text.
+- [x] The email is easy to read on a phone and on a desktop.
+- [x] After the overdue requests of one account are done, its next email has no part "Overdue".
 
 ## Only own requests
 
-- [ ] One run sends two emails, and each has only the requests of its own account.
-- [ ] No email goes to an `@example.com` address.
-- [ ] An account without unfinished requests gets no email, and the run is green.
+- [x] One run sends two emails, and each has only the requests of its own account.
+- [x] No email goes to an `@example.com` address.
+- [x] An account without unfinished requests gets no email, and the run is green.
 - [ ] Run the seed, then run the query in DBeaver without the part `AND u.email NOT LIKE '%@example.com'`. Lejla has 3 overdue, 5 open and 2 in progress. Marko has 1, 1 and 1, and nothing from Lejla.
 
 ## Triggers
 
-- [ ] A manual run works.
-- [ ] A published schedule works: set the day and time a few minutes ahead and publish. The emails arrive without a click.
-- [ ] A missed run is sent late: set the time a few minutes ahead, publish and run `docker stop n8n`. More than a minute after that time, run `docker start n8n`. The emails arrive once.
-- [ ] The schedule is back on Monday 8:00 and published, before the export.
+- [x] A manual run works.
+- [x] A published schedule works: set the day and time a few minutes ahead and publish. The emails arrive without a click.
+- [x] A missed run is sent late: set the time a few minutes ahead, publish and run `docker stop n8n`. More than a minute after that time, run `docker start n8n`. The emails arrive once.
+- [x] The schedule is back on Monday 8:00 and published, before the export.
 
 Monday 4 January 2027 is the first real run. The merge does not wait for it.
 
 ## Failures
 
-- [ ] With a wrong host in the Postgres credential, the run is red and no email is sent.
-- [ ] In "Send email", set "To" to `{{ $itemIndex === 0 ? 'not an address' : $json.email }}`. The second email still arrives, only once, and the run is red.
-- [ ] Both changes are undone before the export.
+- [x] With a wrong host in the Postgres credential, the run is red and no email is sent.
+- [x] In "Send email", set "To" to `{{ $itemIndex === 0 ? 'not an address' : $json.email }}`. The second email still arrives, only once, and the run is red.
+- [x] Both changes are undone before the export.
 
 ## No secrets or real data
 
@@ -103,10 +103,10 @@ Select-String -Path automations\* -Pattern "password", "secret", "token", "pinDa
 git ls-files | Select-String -Pattern "\.env"
 ```
 
-- [ ] The first command finds nothing. The rule `%@example.com` in the query does not count as an address.
-- [ ] The second command finds only the placeholder `replace-me` in the SQL file, and an empty `pinData` if n8n writes one.
-- [ ] The third command shows only `.env.example` files.
-- [ ] In `weekly-summary.json`, each credential has only an id and a name, and the name contains no email address.
+- [x] The first command finds nothing. The rule `%@example.com` in the query does not count as an address.
+- [x] The second command finds only the placeholder `replace-me` in the SQL file, and an empty `pinData` if n8n writes one.
+- [x] The third command shows only `.env.example` files.
+- [x] In `weekly-summary.json`, each credential has only an id and a name, and the name contains no email address.
 - [ ] The committed file imports into n8n again without an error.
 
 ## Structure
@@ -115,8 +115,8 @@ git ls-files | Select-String -Pattern "\.env"
 git diff main --stat -- backend frontend .github
 ```
 
-- [ ] This prints nothing: no change in the app, the packages or the CI workflow.
-- [ ] The workflow has no AI node.
+- [x] This prints nothing: no change in the app, the packages or the CI workflow.
+- [x] The workflow has no AI node.
 
 ## Scope and documents
 
@@ -138,7 +138,7 @@ The user pushes the branch and creates the pull request.
 
 ## Phase 6 is done when
 
-- [ ] The workflow emails the weekly summary of open and overdue requests.
+- [x] The workflow emails the weekly summary of open and overdue requests.
 - [ ] Its export is committed without secrets.
 - [ ] All tests pass.
 - [ ] The pull request is merged.
