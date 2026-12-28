@@ -121,7 +121,7 @@ git diff main --stat -- backend frontend .github
 ## Scope and documents
 
 - [ ] Nothing from Phase 7 or later is included, and nothing from "Out of scope" in `requirements.md`.
-- [ ] `tech-stack.md`, `roadmap.md`, `README.md` and `CLAUDE.md` have the planned changes. No document still plans a folder `n8n/`.
+- [x] `tech-stack.md`, `roadmap.md`, `README.md` and `CLAUDE.md` have the planned changes. No document still plans a folder `n8n/`.
 - [ ] Every new or changed step in `README.md` has been done and works.
 - [ ] There is one approved commit for each task group in `plan.md`.
 
