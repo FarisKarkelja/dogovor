@@ -6,8 +6,8 @@ The user does the checks in n8n, DBeaver and the mailbox, because only the user 
 
 ## Automated checks
 
-- [ ] All tests pass locally on `dogovor_test`. Their number is the same as in Phase 5, because the backend does not change.
-- [ ] The frontend build succeeds.
+- [x] All tests pass locally on `dogovor_test`. Their number is the same as in Phase 5, because the backend does not change.
+- [x] The frontend build succeeds.
 
 ## Prepare the test accounts
 
@@ -76,7 +76,7 @@ Run the workflow by hand and compare on the same day.
 - [x] One run sends two emails, and each has only the requests of its own account.
 - [x] No email goes to an `@example.com` address.
 - [x] An account without unfinished requests gets no email, and the run is green.
-- [ ] Run the seed, then run the query in DBeaver without the part `AND u.email NOT LIKE '%@example.com'`. Lejla has 3 overdue, 5 open and 2 in progress. Marko has 1, 1 and 1, and nothing from Lejla.
+- [x] Run the seed, then run the query in DBeaver without the part `AND u.email NOT LIKE '%@example.com'`. Lejla has 3 overdue, 5 open and 2 in progress. Marko has 1, 1 and 1, and nothing from Lejla.
 
 ## Triggers
 
@@ -107,7 +107,7 @@ git ls-files | Select-String -Pattern "\.env"
 - [x] The second command finds only the placeholder `replace-me` in the SQL file, and an empty `pinData` if n8n writes one.
 - [x] The third command shows only `.env.example` files.
 - [x] In `weekly-summary.json`, each credential has only an id and a name, and the name contains no email address.
-- [ ] The committed file imports into n8n again without an error.
+- [x] The committed file imports into n8n again without an error.
 
 ## Structure
 
@@ -120,14 +120,14 @@ git diff main --stat -- backend frontend .github
 
 ## Scope and documents
 
-- [ ] Nothing from Phase 7 or later is included, and nothing from "Out of scope" in `requirements.md`.
+- [x] Nothing from Phase 7 or later is included, and nothing from "Out of scope" in `requirements.md`.
 - [x] `tech-stack.md`, `roadmap.md`, `README.md` and `CLAUDE.md` have the planned changes. No document still plans a folder `n8n/`.
-- [ ] Every new or changed step in `README.md` has been done and works.
-- [ ] There is one approved commit for each task group in `plan.md`.
+- [x] Every new or changed step in `README.md` has been done and works.
+- [x] There is one approved commit for each task group in `plan.md`.
 
 ## Cleanup
 
-- [ ] The user has deleted the second test account in DBeaver. The first one stays, so that the Monday email has a receiver.
+- [x] The user has deleted the second test account in DBeaver. The first one stays, so that the Monday email has a receiver.
 
 ## On the pull request
 
@@ -139,8 +139,8 @@ The user pushes the branch and creates the pull request.
 ## Phase 6 is done when
 
 - [x] The workflow emails the weekly summary of open and overdue requests.
-- [ ] Its export is committed without secrets.
-- [ ] All tests pass.
+- [x] Its export is committed without secrets.
+- [x] All tests pass.
 - [ ] The pull request is merged.
 
 After the merge, Phase 6 is marked ✅ in `roadmap.md` on the next branch, never directly on main.
