@@ -173,14 +173,14 @@ Get-ChildItem frontend\src -Recurse -Include *.jsx, *.css | Select-String -Patte
 
 The user pushes the branch and creates the pull request.
 
-- [ ] The backend test job is green.
-- [ ] The frontend build job is green.
+- [x] The backend test job is green.
+- [x] The frontend build job is green.
 
 ## Phase 5 is done when
 
 - [x] The pages for clients, projects, requests, notes and tags work through the API.
 - [x] They have loading and error states, and work on mobile and desktop.
 - [x] All tests pass.
-- [ ] The pull request is merged.
+- [x] The pull request is merged.
 
 After the merge, Phase 5 is marked ✅ in `roadmap.md` on the next branch, never directly on main.

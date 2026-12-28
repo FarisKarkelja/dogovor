@@ -18,7 +18,7 @@ These decisions apply to every phase. Changing one means changing this file firs
 | CI/CD | GitHub Actions |
 | Infrastructure | Terraform; the hosting provider is an open decision |
 
-Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.github/workflows/`.
+Planned folders: `backend/`, `frontend/`, `automations/`, `infra/`, `specs/` and `.github/workflows/`.
 
 ## Backend
 
@@ -108,8 +108,16 @@ Planned folders: `backend/`, `frontend/`, `n8n/`, `infra/`, `specs/` and `.githu
 
 ## Automation (n8n)
 
-- The workflow emails a weekly summary of open and overdue requests.
-- Its export is committed to the repo without secrets.
+- The workflow emails a weekly summary of open and overdue requests: one email per freelancer, with only their own requests. "Open" means every request that is not done.
+- n8n runs locally in Docker, without npx and n8n Cloud. It reaches PostgreSQL on Windows through `host.docker.internal`.
+- It reads the database directly, as the read-only user `n8n_reader`, which can read only the columns that the email needs and never a password hash.
+- It runs every Monday at 8:00 (`Europe/Sarajevo`), and a missed run is sent late. It can also be started by hand.
+- It sends with the Gmail node and Google OAuth. The Google app is Internal and may only send email.
+- A freelancer without unfinished requests gets no email. Addresses that end in `@example.com` are skipped.
+- Reading is tried 3 times, but sending only once, so no email is sent twice.
+- There is no AI in this workflow.
+- Its export is committed to `automations/` without secrets.
+- The full design is in the [Phase 6 spec](2026-12-28-n8n-automation/requirements.md).
 
 ## MCP server
 
@@ -158,8 +166,6 @@ The README has clear steps to run everything locally. It starts in Phase 1b, is 
 
 | Decision | Decide in |
 |---|---|
-| How n8n runs locally, and how it logs in for a weekly job when tokens last 8 hours | Phase 6 spec |
-| Whether the weekly email covers one freelancer or all of them, and whether "open" includes requests in progress | Phase 6 spec |
 | How the MCP server runs, and how it proves which freelancer it acts for | Phase 7 spec |
 | Exact Gemini model names, confirmed in the current docs | Phase 8 spec |
 | How matching sources are found when Gemini is unavailable and cannot create an embedding for the question | Phase 8 spec |

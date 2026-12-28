@@ -97,10 +97,10 @@ Use these instead of writing new ones. `EditProjectPage.jsx` and `ProjectForm.js
 - Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
 - Every new API route uses the shared login check: give it a parameter `user: CurrentUser`, from `backend/app/dependencies.py`. Only a route that must be public goes without it, and it must be added to `PUBLIC_ROUTES` in `backend/tests/test_login.py`.
 - Every new protected route also needs an entry in `ROUTES` in `backend/tests/test_ownership.py`.
-- Every query for a freelancer's records goes through `backend/app/services/ownership.py`.
+- Every query for a freelancer's records goes through `backend/app/services/ownership.py`. The only exception is the query of the weekly email in `automations/weekly-summary.json`, which reads the database directly and groups the requests by user.
 - The shared field rules for text, email addresses and ids are in `backend/app/schemas/fields.py`.
 - A request and its tags must belong to the same freelancer. The database does not check this, so the backend must.
-- Overdue is calculated from the due date and status. Never store it or add it as a status.
+- Overdue is calculated from the due date and status. Never store it or add it as a status. The rule exists twice, in `backend/app/services/requests.py` and in the query of the weekly email, so change both together.
 - Change the schema only through Alembic migrations, each with a working downgrade.
 - Tests use the separate PostgreSQL test database, never SQLite or the development database. Gemini is always mocked.
 - PostgreSQL 18 runs directly on Windows, not in Docker. `psql` is not on PATH: use `C:\Program Files\PostgreSQL\18\bin\psql.exe`.
