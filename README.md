@@ -2,9 +2,9 @@
 
 Dogovor (Bosnian for "agreement") is a client log for freelance web developers. It is a university course project.
 
-**What works now:** you can register, log in and log out, and add, read, change and delete your own clients, projects, change requests, notes and tags. Home shows what is overdue and what is due next, and the Requests page has filters. The pages fit a phone and a desktop screen. A status page shows whether the API and database are running. The app is a React frontend, a FastAPI backend and a PostgreSQL database, with demo data.
+**What works now:** you can register, log in and log out, and add, read, change and delete your own clients, projects, change requests, notes and tags. Home shows what is overdue and what is due next, and the Requests page has filters. The pages fit a phone and a desktop screen. A status page shows whether the API and database are running. Every Monday, a weekly email lists your unfinished requests, if you set it up in step 10. The app is a React frontend, a FastAPI backend and a PostgreSQL database, with demo data. The email is sent by a workflow in n8n, an automation tool.
 
-**What is planned:** a weekly email with open and overdue requests, an MCP server for AI agents, an Ask page that answers from your own notes and requests, and a live version on a public URL. None of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
+**What is planned:** an MCP server for AI agents, an Ask page that answers from your own notes and requests, and a live version on a public URL. None of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
 
 > **Demo data only.** Use only invented names, emails and notes. Never enter real client data.
 
@@ -22,6 +22,8 @@ node --version
 ```
 
 You should see a version from each command: Python `3.14`, Node `v26` and PostgreSQL `18`.
+
+The weekly email in step 10 is optional. Only that step needs Docker Desktop, DBeaver and a Google account.
 
 ## 2. Get the code
 
@@ -217,6 +219,121 @@ npm run build
 
 You should see `built in` and a time.
 
+## 10. Set up the weekly email
+
+This step is optional. Every Monday at 8:00, n8n sends each freelancer one email with their own unfinished requests: what is overdue, what is due in the next 7 days, and what comes later. n8n runs on your computer, in Docker.
+
+You need:
+
+- the tables from step 5
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [DBeaver](https://dbeaver.io/)
+- a Google account from a school or company, which sends the emails
+
+Without a school or company account, you cannot choose **Internal** in Google Cloud. You then need a personal Gmail account with 2-Step Verification and an app password, and an SMTP step in n8n instead of the Gmail step, which these instructions do not cover.
+
+These steps were done with n8n 3.7.6. In another version, a button can have a different name.
+
+### Start n8n
+
+1. Start Docker Desktop and wait until it is running. Then run these commands in PowerShell:
+
+   ```powershell
+   docker volume create n8n_data
+   docker run -d --name n8n --restart unless-stopped -p 127.0.0.1:5678:5678 -e GENERIC_TIMEZONE="Europe/Sarajevo" -e TZ="Europe/Sarajevo" -v n8n_data:/home/node/.n8n n8nio/n8n
+   ```
+
+   You should see `n8n_data`, and at the end a long line of letters and numbers. The first time, Docker also downloads n8n.
+
+2. Open http://localhost:5678. You should see a form for an owner account. Fill it in with a new password. This account is only on your computer.
+3. Skip the license key and the n8n Assistant if n8n offers them. You do not need them.
+
+Your workflow and passwords for n8n are kept in `n8n_data`, so do not delete this volume.
+
+### Create the database user
+
+n8n gets its own database user, `n8n_reader`. It can read only what the email needs, and it cannot change anything.
+
+1. In DBeaver, connect as `postgres`, with the host `localhost`, the port `5432` and the database `dogovor_dev`. The user `dogovor` is not allowed to create another user.
+2. Open a new SQL script on this connection, and copy the text of `automations/n8n_reader.sql` into it.
+3. In DBeaver, find the line that starts with `CREATE USER` and replace `replace-me` with a new password of letters and numbers. Do not change the file in the project, because Git would save your password.
+4. Press Alt+X to run the whole script. You should see no error.
+5. Save the password in a password manager, because n8n needs it later. Then delete the script in DBeaver, because DBeaver keeps scripts on the disk. You should no longer see it in the list of scripts.
+
+### Set up Google Cloud
+
+1. Open https://console.cloud.google.com and log in with your school or company account. Create a new project and select it. You should see its name at the top of the page.
+2. Open **APIs & Services**, then **Library**. Find **Gmail API** and enable it. You should see that it is enabled.
+3. Open **Google Auth Platform** and click **Get started**. Enter a name for the app and your email address, and choose **Internal** as the audience. Click **Create** at the end.
+4. Open **Clients** and create a client of the type **Web application**. Add this address under **Authorized redirect URIs**:
+
+   ```
+   http://localhost:5678/rest/oauth2-credential/callback
+   ```
+
+5. Click **Create**. You should see a client ID and a client secret. Keep this page open until n8n is connected to Gmail, because Google shows the whole secret only once. Do not share it or save it in the project.
+
+### Import the workflow
+
+1. In n8n, create a new empty workflow. Click **…**, then **Import JSON**, and import `automations/weekly-summary.json`. You should see six steps, from **Every Monday at 8:00** to **Mark run as failed**.
+2. The import does not keep the time zone. Click **…**, then **Settings**. Choose `Europe/Sarajevo` under **Timezone** and save. When you open the settings again, you should see `Europe/Sarajevo`.
+
+### Connect n8n to the database
+
+1. Open the step **Read unfinished requests** and create a new credential in it. Name it `Dogovor database`.
+2. Fill in these fields:
+
+   | Field | Value |
+   |---|---|
+   | Host | `host.docker.internal` |
+   | Database | `dogovor_dev` |
+   | User | `n8n_reader` |
+   | Password | the password that you chose in DBeaver |
+   | Port | `5432` |
+   | SSL | Disable |
+
+   Do not write `localhost` as the host. Inside Docker, it means the container and not your computer.
+
+3. Save it. You should see **Connection tested successfully**.
+
+### Connect n8n to Gmail
+
+1. Open the step **Send email** and create a new credential in it. Name it `Gmail Dogovor`. Do not use your email address in the name, because the name is saved in the project when you export the workflow.
+2. Copy the client ID and the client secret from Google Cloud into it.
+3. Turn on **Custom Scopes**. Under **Enabled Scopes**, delete everything and write only this:
+
+   ```
+   https://www.googleapis.com/auth/gmail.send
+   ```
+
+4. Click **Sign in with Google** and choose your school or company account. Google should ask only for permission to send email. If it asks to read or delete email, cancel and check the scopes.
+5. You should see **Account connected**.
+
+### Test it and turn it on
+
+> **Every run sends real email.** It goes to every account in the app that has unfinished requests, except addresses that end in `@example.com`. The demo users get nothing. To see all accounts first, run `SELECT name, email FROM users;` in DBeaver.
+
+1. In the app, create an account with your own email address. This is the only real address you need. Add an invented client, a project, and one request with yesterday as the due date.
+2. In n8n, start the workflow from **Run by hand**. You should get an email with the subject `Your week in Dogovor: 1 overdue, 1 unfinished`.
+3. Click **Publish**. You should see **Published**. The email now comes every Monday at 8:00.
+
+Docker Desktop and PostgreSQL must be running at that time, but the app does not have to be. If n8n was off, it sends the missed email when it starts again.
+
+To stop the emails, run `docker stop n8n`. To start them again, run `docker start n8n`.
+
+### Change the workflow
+
+1. Change it in n8n and test it with **Run by hand**. This sends real email again.
+2. Click **Publish** again. Until you do, the Monday email still uses the old version.
+3. Click **…**, then **Export JSON**. Save the file over `automations/weekly-summary.json`.
+4. Check the file for secrets and email addresses. From the project folder:
+
+   ```powershell
+   Select-String -Path automations\* -Pattern "[\w.+-]+@[\w-]+\.\w+" -AllMatches
+   Select-String -Path automations\* -Pattern "password", "secret", "token", "pinData"
+   ```
+
+   You should see only four lines from `n8n_reader.sql`, where the password is still `replace-me`, and `"pinData": {}` from `weekly-summary.json`. If you see anything else, do not commit the file.
+
 ## Update an older copy
 
 Stop the app first. From the project folder, get the new code:
@@ -265,6 +382,8 @@ npm ci
 
 You should see a line that starts with `added`. Now run the app as in step 7.
 
+**If you also want the weekly email,** do step 10 after that. It is optional.
+
 ## If something goes wrong
 
 | What you see | What to do |
@@ -282,3 +401,11 @@ You should see a line that starts with `added`. Now run the app as in step 7.
 | `Found another Vite dev process for this project` | The frontend is already running in another window. Stop it there. |
 | `Port 5173 is already in use` | Another program uses this port, for example another copy of this project. Stop it there. |
 | `Tests refuse to run` | `TEST_DATABASE_URL` in `backend/.env` must end in `dogovor_test`. |
+| `permission denied to create role` in DBeaver | You are connected as `dogovor`. Connect as `postgres`, then run the script again (step 10). |
+| http://localhost:5678 does not open | Start Docker Desktop, then run `docker start n8n`. |
+| `The container name "/n8n" is already in use` | n8n was already set up on this computer. Run `docker start n8n`. |
+| n8n cannot connect to the database | In the credential, the host must be `host.docker.internal` and SSL must be Disable. Check the password of `n8n_reader`, and that PostgreSQL is running: `Get-Service postgresql-x64-18`. |
+| `permission denied for table` in n8n | The tables were created again, so `n8n_reader` lost its rights. In DBeaver, as `postgres`, run part 2 of `automations/n8n_reader.sql` again. |
+| `redirect_uri_mismatch` from Google | The redirect address in Google Cloud must be exactly the one in step 10. |
+| The weekly email does not arrive | Open **Executions** in n8n. If the run is red, open it to see which step failed. If it is green, the account has no unfinished requests or its address ends in `@example.com`. Look in the spam folder too. |
+| The weekly email comes at the wrong time, or without your last change | Check the time zone in the settings of the workflow (step 10), then click **Publish** again. |

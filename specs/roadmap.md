@@ -13,8 +13,8 @@ There are 10 phases, in a fixed order set by the course.
 | 2 | Database schema | ✅ Done |
 | 3 | Authentication | ✅ Done |
 | 4 | Core backend | ✅ Done |
-| 5 | Core frontend | In progress |
-| 6 | Automation (n8n) | Not started |
+| 5 | Core frontend | ✅ Done |
+| 6 | Automation (n8n) | In progress |
 | 7 | MCP server | Not started |
 | 8 | RAG | Not started |
 | 9 | Deployment and CI/CD | Not started |
@@ -100,7 +100,9 @@ Decided in the Phase 4 spec:
 
 **Done when:** the workflow emails the weekly summary of open and overdue requests, and its export is committed without secrets.
 
-Decided in the Phase 4 spec: `GET /api/requests` has filters for status and overdue. Whether "open" includes requests in progress is still an open decision.
+Decided in the Phase 4 spec: `GET /api/requests` has filters for status and overdue.
+
+Decided in the Phase 6 spec: "open" includes requests in progress. The workflow reads the database directly, so it does not use these filters.
 
 ### 7. MCP server
 
@@ -136,6 +138,12 @@ Decided in the Phase 3 spec:
 - The frontend hosting answers every page address with `index.html`, so a refresh on `/login` works.
 
 Decided in the Phase 4 spec: the time zone of the live database decides when a new day starts, for overdue and the default `agreed_on`.
+
+Recorded in the Phase 6 spec:
+
+- The live database needs its own `n8n_reader`. The time zone of that database also decides what is overdue in the weekly email.
+- A new address for n8n needs a new redirect address in Google Cloud.
+- The app does not verify email addresses. On the public URL, someone could register with another person's address, and that person would get the weekly email. This must be decided before n8n reads the live database.
 
 ### 10. Final polish
 

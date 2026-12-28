@@ -71,6 +71,19 @@ The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) ov
 - **"Request" means a change request** from a client, not an HTTP request.
 - **Several ways in, one ownership rule:** the web app, the weekly n8n email, the MCP server and the Ask page all use the same records. Each one must limit results to a single freelancer. Requests and notes sit two levels below the client, so check ownership through project and client.
 
+### Folder `automations/`
+
+- `weekly-summary.json`: the n8n workflow of the weekly email, exported from n8n
+- `n8n_reader.sql`: creates `n8n_reader`, the read-only database user of n8n, with the placeholder `replace-me` as its password
+
+n8n runs in the Docker container `n8n`. The setup is step 10 in `README.md`.
+
+To change the workflow:
+
+1. The user changes it in n8n, tests it, publishes it and exports it over the same file. The steps are under "Change the workflow" in `README.md`. Never start a run yourself, because it sends real email.
+2. Check the export for secrets with the two commands there. Also check that each credential has only an id and a name, and that `settings` still has `"timezone": "Europe/Sarajevo"`.
+3. If the query needs a new column, add it to `n8n_reader.sql` too. The user then runs part 2 of that file again in DBeaver.
+
 ### Folders in `frontend/src`
 
 - `pages/`: one file per address. The addresses are in `App.jsx`, and a page that needs a login goes inside `RequireLogin`.
@@ -97,10 +110,10 @@ Use these instead of writing new ones. `EditProjectPage.jsx` and `ProjectForm.js
 - Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
 - Every new API route uses the shared login check: give it a parameter `user: CurrentUser`, from `backend/app/dependencies.py`. Only a route that must be public goes without it, and it must be added to `PUBLIC_ROUTES` in `backend/tests/test_login.py`.
 - Every new protected route also needs an entry in `ROUTES` in `backend/tests/test_ownership.py`.
-- Every query for a freelancer's records goes through `backend/app/services/ownership.py`.
+- Every query for a freelancer's records goes through `backend/app/services/ownership.py`. The only exception is the query of the weekly email in `automations/weekly-summary.json`, which reads the database directly and groups the requests by user.
 - The shared field rules for text, email addresses and ids are in `backend/app/schemas/fields.py`.
 - A request and its tags must belong to the same freelancer. The database does not check this, so the backend must.
-- Overdue is calculated from the due date and status. Never store it or add it as a status.
+- Overdue is calculated from the due date and status. Never store it or add it as a status. The rule exists twice, in `backend/app/services/requests.py` and in the query of the weekly email, so change both together.
 - Change the schema only through Alembic migrations, each with a working downgrade.
 - Tests use the separate PostgreSQL test database, never SQLite or the development database. Gemini is always mocked.
 - PostgreSQL 18 runs directly on Windows, not in Docker. `psql` is not on PATH: use `C:\Program Files\PostgreSQL\18\bin\psql.exe`.
