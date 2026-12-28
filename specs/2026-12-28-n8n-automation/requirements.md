@@ -59,7 +59,7 @@ So it cannot read password hashes, descriptions, notes or tags, and it cannot ch
 `automations/n8n_reader.sql` has two parts:
 
 1. Create the user, with the placeholder `replace-me` as its password. This runs once.
-2. Give the rights, with one `GRANT SELECT (columns)` line for each table. This can run again. It has to run again when the tables were created again, for example after a migration downgrade.
+2. Give the rights: connect to `dogovor_dev`, use the schema `public`, and one `GRANT SELECT (columns)` line for each table. PostgreSQL allows the first two by default, but with them the file also works on a stricter server. This part can run again. It has to run again when the tables were created again, for example after a migration downgrade.
 
 It is not a migration, because a user belongs to the whole PostgreSQL server and has a password. The user runs it in DBeaver as `postgres`, and sets the password only there.
 
@@ -195,7 +195,4 @@ The status in `roadmap.md` and the boxes of the Phase 5 `validation.md` change t
 
 ## Open questions
 
-Both are answered at the start of task group 2, when the user signs in and sends one test email:
-
-- Does ibu.edu.ba allow the Gmail sign-in?
-- Is the access `gmail.send` enough for the Gmail node? Its code suggests it. If not, the user decides before n8n gets more access.
+None. The user's test email arrived, so ibu.edu.ba allows the Gmail sign-in, and the access `gmail.send` is enough for the Gmail node.

@@ -35,7 +35,7 @@ Run these in DBeaver, connected to `dogovor_dev` as `n8n_reader`. Run each line 
 SELECT name, email FROM users;
 ```
 
-- [ ] This shows the users.
+- [x] This shows the users.
 
 ```sql
 SELECT password_hash FROM users;
@@ -47,7 +47,7 @@ UPDATE requests SET status = 'done' WHERE id = -1;
 DELETE FROM requests WHERE id = -1;
 ```
 
-- [ ] Each of these gives "permission denied". The last three would change nothing even if they were allowed.
+- [x] Each of these gives "permission denied". The last three would change nothing even if they were allowed.
 
 ```sql
 SELECT table_name, column_name, privilege_type
@@ -56,7 +56,7 @@ WHERE grantee = 'n8n_reader'
 ORDER BY table_name, column_name;
 ```
 
-- [ ] This lists exactly the 15 columns from `requirements.md`, all with `SELECT`.
+- [x] This lists exactly the 15 columns from `requirements.md`, all with `SELECT`.
 
 ## The email matches the app
 
