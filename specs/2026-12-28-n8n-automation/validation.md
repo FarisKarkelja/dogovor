@@ -133,14 +133,14 @@ git diff main --stat -- backend frontend .github
 
 The user pushes the branch and creates the pull request.
 
-- [ ] The backend test job is green.
-- [ ] The frontend build job is green.
+- [x] The backend test job is green.
+- [x] The frontend build job is green.
 
 ## Phase 6 is done when
 
 - [x] The workflow emails the weekly summary of open and overdue requests.
 - [x] Its export is committed without secrets.
 - [x] All tests pass.
-- [ ] The pull request is merged.
+- [x] The pull request is merged.
 
 After the merge, Phase 6 is marked ✅ in `roadmap.md` on the next branch, never directly on main.
