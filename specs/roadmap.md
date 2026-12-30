@@ -14,8 +14,8 @@ There are 10 phases, in a fixed order set by the course.
 | 3 | Authentication | ✅ Done |
 | 4 | Core backend | ✅ Done |
 | 5 | Core frontend | ✅ Done |
-| 6 | Automation (n8n) | In progress |
-| 7 | MCP server | Not started |
+| 6 | Automation (n8n) | ✅ Done |
+| 7 | MCP server | In progress |
 | 8 | RAG | Not started |
 | 9 | Deployment and CI/CD | Not started |
 | 10 | Final polish | Not started |
@@ -110,6 +110,11 @@ Decided in the Phase 6 spec: "open" includes requests in progress. The workflow 
 
 Decided in the Phase 4 spec: the MCP tools use the functions in `services/`, with the same schemas and the same ownership query.
 
+Decided in the Phase 7 spec:
+
+- The server runs in the FastAPI app at `/mcp`, over Streamable HTTP. Every call needs the login token of the app.
+- There are five tools: `list_projects`, `list_requests`, `search_notes`, `create_request` and `update_request`. No tool deletes something or changes tags.
+
 ### 8. RAG
 
 **Done when:** the Ask page answers from the user's own notes and requests and shows its sources.
@@ -145,6 +150,12 @@ Recorded in the Phase 6 spec:
 - A new address for n8n needs a new redirect address in Google Cloud.
 - The app does not verify email addresses. On the public URL, someone could register with another person's address, and that person would get the weekly email. This must be decided before n8n reads the live database.
 
+Recorded in the Phase 7 spec:
+
+- The MCP server accepts only localhost as the host name. The live host name must be allowed, or every call gets 421.
+- The address in `.mcp.json` and in the token commands changes.
+- If the hosting has a proxy in front of the app, uvicorn must trust its headers.
+
 ### 10. Final polish
 
 **Done when:** the README is complete, all checks are green and there are no known bugs.
@@ -153,7 +164,10 @@ The README must include:
 
 - the live URL
 - how to run the app locally
+- the commands to run the whole project on macOS and Linux. The Linux commands are tested.
 - how to run the tests
 - how to connect the MCP server
 
 Optional, if time allows: a few Vitest tests for the auth store and `services/api.js`.
+
+Optional, if time allows: a small page in the app that helps a user connect an AI agent.

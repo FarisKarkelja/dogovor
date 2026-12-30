@@ -11,3 +11,6 @@ __pycache__/
 # Node: installed packages and build output
 node_modules/
 dist/
+
+# Playwright, a tool for development: saved pages and screenshots
+.playwright-mcp/

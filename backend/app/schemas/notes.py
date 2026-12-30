@@ -30,3 +30,24 @@ class NoteDetails(BaseModel):
     content: str
     agreed_on: date
     created_at: datetime
+
+
+class ParentOfNote(BaseModel):
+    """The project or the client of a note."""
+
+    id: int
+    name: str
+
+
+class NoteWithParents(NoteDetails):
+    """Only for the search, which finds notes from several projects and clients."""
+
+    project: ParentOfNote
+    client: ParentOfNote
+
+
+class NoteList(BaseModel):
+    """The answer of the MCP tool. The total also counts the notes that are left out."""
+
+    total: int
+    notes: list[NoteWithParents]

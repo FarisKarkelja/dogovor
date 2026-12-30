@@ -2,13 +2,13 @@
 
 Dogovor (Bosnian for "agreement") is a client log for freelance web developers. It is a university course project.
 
-**What works now:** you can register, log in and log out, and add, read, change and delete your own clients, projects, change requests, notes and tags. Home shows what is overdue and what is due next, and the Requests page has filters. The pages fit a phone and a desktop screen. A status page shows whether the API and database are running. Every Monday, a weekly email lists your unfinished requests, if you set it up in step 10. The app is a React frontend, a FastAPI backend and a PostgreSQL database, with demo data. The email is sent by a workflow in n8n, an automation tool.
+**What works now:** you can register, log in and log out, and add, read, change and delete your own clients, projects, change requests, notes and tags. Home shows what is overdue and what is due next, and the Requests page has filters. The pages fit a phone and a desktop screen. A status page shows whether the API and database are running. Every Monday, a weekly email lists your unfinished requests, if you set it up in step 10. An AI agent such as Claude Code can list, add and change your requests and search your notes, if you connect it in step 11. The app is a React frontend, a FastAPI backend and a PostgreSQL database, with demo data. The email is sent by a workflow in n8n, an automation tool. The agent uses an MCP server, which is a part of the backend. MCP is a standard way for AI agents to use other programs.
 
-**What is planned:** an MCP server for AI agents, an Ask page that answers from your own notes and requests, and a live version on a public URL. None of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
+**What is planned:** an Ask page that answers from your own notes and requests, and a live version on a public URL. Neither of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
 
 > **Demo data only.** Use only invented names, emails and notes. Never enter real client data.
 
-These steps are for Windows and PowerShell.
+These steps are for Windows and PowerShell. Only step 11 also has commands for macOS and Linux.
 
 ## 1. Check what is installed
 
@@ -23,7 +23,7 @@ node --version
 
 You should see a version from each command: Python `3.14`, Node `v26` and PostgreSQL `18`.
 
-The weekly email in step 10 is optional. Only that step needs Docker Desktop, DBeaver and a Google account.
+The weekly email in step 10 is optional. Only that step needs Docker Desktop, DBeaver and a Google account. The AI agent in step 11 is optional too, and only that step needs Claude Code.
 
 ## 2. Get the code
 
@@ -200,7 +200,7 @@ cd backend
 .\.venv\Scripts\python -m pytest
 ```
 
-The last line should say that every test passed, for example `861 passed`. The tests use only `dogovor_test`, never your development database.
+The last line should say that every test passed, for example `1060 passed`. The tests use only `dogovor_test`, never your development database.
 
 To run a single test:
 
@@ -334,6 +334,109 @@ To stop the emails, run `docker stop n8n`. To start them again, run `docker star
 
    You should see only four lines from `n8n_reader.sql`, where the password is still `replace-me`, and `"pinData": {}` from `weekly-summary.json`. If you see anything else, do not commit the file.
 
+## 11. Connect an AI agent
+
+This step is optional. An AI agent can work with your requests and notes, with the same rules as the app. It sees only the records of the user who logs in here.
+
+These steps use Claude Code. [Install it](https://code.claude.com/docs/en/setup) and log in to it first. It sends what it reads to Anthropic, so use only demo data.
+
+### Connect Claude Code
+
+1. Start the backend as in step 7, window 1. You should see `Uvicorn running on http://127.0.0.1:8000`.
+2. Open a new PowerShell window in the project folder. Run these commands there, not in Claude Code:
+
+   ```powershell
+   $login = Get-Credential -Message "Dogovor email and password"
+   $body = @{ email = $login.UserName; password = $login.GetNetworkCredential().Password } | ConvertTo-Json
+   $env:DOGOVOR_TOKEN = (Invoke-RestMethod http://127.0.0.1:8000/api/auth/login -Method Post -ContentType "application/json; charset=utf-8" -Body $body).access_token
+   Remove-Variable login, body
+   ```
+
+   A window asks for your email and password. Use `lejla.demo@example.com` and your `DEMO_PASSWORD`. After that, you should see no message. The login token is now in the variable `DOGOVOR_TOKEN`, only in this PowerShell window. It is not saved on the disk.
+
+3. Start Claude Code from the same window, because no other window has the token:
+
+   ```powershell
+   claude
+   ```
+
+   The first time, Claude Code asks if you trust this folder. Then it shows a list of the new servers in the file `.mcp.json`, all already ticked. Keep `dogovor` ticked and choose **Enable selected**. The other two are only for development, and you can untick them with the space key. If `dogovor` is not in the list, you approved it before. If Claude Code asks only about `dogovor`, approve it.
+
+4. Type `/mcp` and press Enter. You should see `dogovor` as connected, with 5 tools.
+5. Go back with Esc and ask `List my projects in Dogovor`. Claude Code asks you before it uses a tool. Choose the normal **Yes**, not the answer that stops asking. This way you see every call before it runs. You should see Lejla's 4 projects with their clients.
+
+### What you can ask
+
+| Tool | What it does | Example |
+|---|---|---|
+| `list_projects` | Lists your projects with their clients | "List my projects in Dogovor" |
+| `list_requests` | Lists your requests: all of them, or by status, by project or only the overdue ones | "Which of my requests are overdue?" |
+| `search_notes` | Finds the notes that contain all your words | "Search my notes for menu price" |
+| `create_request` | Adds a request to a project | "Add a request to Table booking: show the opening hours, due next Friday" |
+| `update_request` | Changes the title, description, status, priority or due date of a request | "Set the request about the opening hours to in progress" |
+
+The agent cannot delete anything or change tags. After it adds or changes a request, reload the page in the app. You should see the change there.
+
+### When the agent must log in again
+
+The token stops working in two cases:
+
+- **After 8 hours.** Then it expires.
+- **After you run the seed again** (step 5, second command). The seed creates the demo users again, so an old token for them stops working.
+
+Close Claude Code and run the commands from point 2 again. Then continue your last conversation:
+
+```powershell
+claude --continue
+```
+
+`/mcp` should show `dogovor` as connected again. To connect as another user, do the same with their email and password.
+
+### The same on macOS and Linux
+
+> **These commands are not tested yet.** The Linux commands are tested in Phase 10. The macOS commands should work the same way, but they are not tested. For now, the other steps are only for Windows.
+
+Start the backend from the `backend` folder:
+
+```bash
+.venv/bin/python run.py
+```
+
+You should see `Uvicorn running on http://127.0.0.1:8000`. Open a new terminal in the project folder, and copy all of this as one command:
+
+```bash
+export DOGOVOR_TOKEN=$(python3 -c '
+import getpass, json, sys, urllib.request
+print("Dogovor email: ", end="", file=sys.stderr, flush=True)
+login = {"email": input(), "password": getpass.getpass()}
+request = urllib.request.Request(
+    "http://127.0.0.1:8000/api/auth/login",
+    json.dumps(login).encode(),
+    {"Content-Type": "application/json"},
+)
+print(json.load(urllib.request.urlopen(request))["access_token"])
+')
+```
+
+It asks for your email and password. Nothing appears while you type the password, and it is not saved in the history of the terminal. After that, you should see no message. `HTTP Error 401` means a wrong email or password.
+
+Start Claude Code from the same terminal:
+
+```bash
+claude
+```
+
+Everything after that is the same as on Windows, from point 3 on.
+
+### Context7 and Playwright
+
+`.mcp.json` also has two ready-made servers. They only help to develop Dogovor. The app does not use them, and the agent works without them.
+
+- **Context7** gives Claude Code the current documentation of a library. Your question goes to an outside service, so never put code, data or secrets of the project in it.
+- **Playwright** lets Claude Code open the app in a browser and click through it. It needs Google Chrome. It saves pages and screenshots in the folder `.playwright-mcp`, which Git ignores.
+
+To use them, keep them ticked too in the list of new servers, and choose **Enable selected**. `/mcp` should then show `context7` and `playwright` as connected.
+
 ## Update an older copy
 
 Stop the app first. From the project folder, get the new code:
@@ -342,7 +445,15 @@ Stop the app first. From the project folder, get the new code:
 git pull
 ```
 
-**If your copy already has the Log in page,** start the backend and the frontend again as in step 7. That is all, because there is no new package, variable or migration.
+**If your copy already has the Log in page,** install the new backend package:
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m pip install -r requirements.txt
+cd ..
+```
+
+You should see a line that starts with `Successfully installed`. Then start the backend and the frontend again as in step 7. That is all, because there is no new variable or migration.
 
 **If your copy is from before login was added,** do the rest of this section. Install the new backend packages:
 
@@ -382,7 +493,7 @@ npm ci
 
 You should see a line that starts with `added`. Now run the app as in step 7.
 
-**If you also want the weekly email,** do step 10 after that. It is optional.
+**If you also want the weekly email or an AI agent,** do step 10 or step 11 after that. Both are optional.
 
 ## If something goes wrong
 
@@ -397,6 +508,7 @@ You should see a line that starts with `added`. Now run the app as in step 7.
 | **Wrong email or password** for a demo user | Use your own `DEMO_PASSWORD`. If you changed it in `backend/.env`, run the seed again (step 5, second command). |
 | **Too many attempts** | Wait 15 minutes, or restart the backend. This happens after 5 wrong logins with one email. |
 | `Not authenticated` on http://localhost:8000/docs | The token is missing, wrong or older than 8 hours. Reloading the page also removes it. Log in again as in step 8. If you see **Logout** after you click **Authorize**, click it first, then paste the new token. |
+| `No module named 'mcp'` | A new backend package is missing. Install it as in "Update an older copy", then start the backend again. |
 | `relation "users" does not exist`, or the same with another table | The tables are missing. Run the first command in step 5. |
 | `Found another Vite dev process for this project` | The frontend is already running in another window. Stop it there. |
 | `Port 5173 is already in use` | Another program uses this port, for example another copy of this project. Stop it there. |
@@ -409,3 +521,6 @@ You should see a line that starts with `added`. Now run the app as in step 7.
 | `redirect_uri_mismatch` from Google | The redirect address in Google Cloud must be exactly the one in step 10. |
 | The weekly email does not arrive | Open **Executions** in n8n. If the run is red, open it to see which step failed. If it is green, the account has no unfinished requests or its address ends in `@example.com`. Look in the spam folder too. |
 | The weekly email comes at the wrong time, or without your last change | Check the time zone in the settings of the workflow (step 10), then click **Publish** again. |
+| `Unable to connect to the remote server` after the token commands | The backend is not running. Start it (step 7, window 1), then run the commands again (step 11). |
+| `/mcp` shows `dogovor` as failed, or you see `Missing environment variables: DOGOVOR_TOKEN` | Check that the backend is running (step 7, window 1). If it is, the token is missing, wrong or too old. Close Claude Code, run the token commands again (step 11), and start Claude Code from the same window. |
+| `/mcp` does not show `dogovor` | Start Claude Code in the project folder. If you refused the server before, run `claude mcp reset-project-choices` in PowerShell, then start Claude Code again. |

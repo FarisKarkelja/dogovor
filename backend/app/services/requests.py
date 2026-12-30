@@ -50,9 +50,13 @@ def list_requests(session: Session, user: User, project_id: int) -> list[Request
 
 
 def list_all_requests(
-    session: Session, user: User, statuses: set[Status], is_overdue: bool | None
+    session: Session,
+    user: User,
+    statuses: set[Status],
+    is_overdue: bool | None,
+    project_id: int | None = None,
 ) -> list[RequestWithParents]:
-    """Own requests in all projects. No statuses, or None for overdue, means no filter."""
+    """Own requests in all projects. No statuses, or None for the others, means no filter."""
     query = own_details(user).order_by(*list_order)
     query = query.add_columns(
         id_and_name(Project).label("project"), id_and_name(Client).label("client")
@@ -61,6 +65,9 @@ def list_all_requests(
         query = query.where(Request.status.in_(statuses))
     if is_overdue is not None:
         query = query.where(overdue == is_overdue)
+    if project_id is not None:
+        find_project(session, user, project_id)  # a missing project is an error, not an empty list
+        query = query.where(Request.project_id == project_id)
     return [RequestWithParents.model_validate(row) for row in session.execute(query)]
 
 

@@ -17,12 +17,13 @@ These decisions apply to every phase. Changing one means changing this file firs
 | Ask page (RAG) | Google Gemini API for answers and embeddings |
 | CI/CD | GitHub Actions |
 | Infrastructure | Terraform; the hosting provider is an open decision |
+| Development tools | Context7 and Playwright, ready-made MCP servers that are not part of the app |
 
 Planned folders: `backend/`, `frontend/`, `automations/`, `infra/`, `specs/` and `.github/workflows/`.
 
 ## Backend
 
-- Every API endpoint is under the `/api` prefix, for example `/api/clients`.
+- Every API endpoint is under the `/api` prefix, for example `/api/clients`. The only exception is the MCP server, at `/mcp`.
 - Responses are JSON with meaningful status codes:
 
 | Code | Used for |
@@ -121,9 +122,18 @@ Planned folders: `backend/`, `frontend/`, `automations/`, `infra/`, `specs/` and
 
 ## MCP server
 
-- It has at least 3 tools, and at least 1 of them writes data.
-- It lets an agent list, create and update requests, and search notes.
-- It follows the same ownership rules as the API.
+- It uses the package `mcp`, version 2, without extras.
+- It runs in the FastAPI app, as one route `/mcp`, over Streamable HTTP and without sessions. It does not use stdio, because the same server must work on the live URL.
+- Every call needs the app's JWT in the `Authorization` header. The user comes only from the token, never from an argument of a tool. There is no OAuth.
+- It has five tools. `list_projects`, `list_requests` and `search_notes` read, `create_request` and `update_request` write. No tool deletes something or changes tags.
+- The tools are a thin layer over `services/`, with the same schemas and ownership rules as the API. They do not depend on the transport.
+- A tool that lists or searches returns at most 50 records and the total number.
+- `search_notes` finds the notes that contain every word, in any order.
+- `update_request` changes only the fields that are sent, and `due_date: null` removes the date.
+- A failed call gives a short tool error without internal details.
+- `.mcp.json` has the servers for Claude Code: `dogovor`, Context7 and Playwright. It has the name of the token variable, never a token.
+- The n8n workflow is not a tool, because one run emails every freelancer.
+- The full design is in the [Phase 7 spec](2026-12-30-mcp-server/requirements.md).
 
 ## Ask page (RAG)
 
@@ -166,7 +176,6 @@ The README has clear steps to run everything locally. It starts in Phase 1b, is 
 
 | Decision | Decide in |
 |---|---|
-| How the MCP server runs, and how it proves which freelancer it acts for | Phase 7 spec |
 | Exact Gemini model names, confirmed in the current docs | Phase 8 spec |
 | How matching sources are found when Gemini is unavailable and cannot create an embedding for the question | Phase 8 spec |
 | Hosting provider, which must support PostgreSQL 18 and Terraform | Before the Phase 9 spec |
