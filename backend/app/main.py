@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -9,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
 from app.database import engine
+from app.mcp.tools import server as mcp_server
 from app.routers import auth, clients, notes, projects, requests, tags
 from app.services.errors import Conflict, NotFound, TooManyAttempts, WrongLogin
 
@@ -17,7 +19,17 @@ SERVICE_ERROR_CODES = {WrongLogin: 401, NotFound: 404, Conflict: 409, TooManyAtt
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Dogovor API")
+mcp_app = mcp_server.streamable_http_app(stateless_http=True, json_response=True)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    """Start and stop the MCP server together with the app."""
+    async with mcp_server.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Dogovor API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -30,6 +42,8 @@ app.include_router(projects.router)
 app.include_router(requests.router)
 app.include_router(notes.router)
 app.include_router(tags.router)
+# One route, because a mount at "/" would change how the API answers a wrong address or method.
+app.add_route("/mcp", mcp_app)
 
 
 @app.exception_handler(RequestValidationError)

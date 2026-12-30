@@ -1,10 +1,10 @@
 from collections.abc import Sequence
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 
-from app.models import Project, User
-from app.schemas.projects import NewProject, ProjectChanges, ProjectDetails
+from app.models import Client, Project, User
+from app.schemas.projects import NewProject, ProjectChanges, ProjectDetails, ProjectWithClient
 from app.services.ownership import find_client, find_project, own_projects
 
 
@@ -12,6 +12,16 @@ def list_projects(session: Session, user: User, client_id: int) -> Sequence[Proj
     find_client(session, user, client_id)  # without this, a missing client gives an empty list
     query = own_projects(user).where(Project.client_id == client_id)
     return session.scalars(query.order_by(func.lower(Project.name), Project.id)).all()
+
+
+def list_all_projects(session: Session, user: User) -> list[ProjectWithClient]:
+    """Own projects of all clients."""
+    query = own_projects(user).order_by(
+        func.lower(Client.name), Client.id, func.lower(Project.name), Project.id
+    )
+    # own_projects already joins the client, so this loads both with one query.
+    query = query.options(contains_eager(Project.client))
+    return [ProjectWithClient.model_validate(project) for project in session.scalars(query)]
 
 
 def create_project(

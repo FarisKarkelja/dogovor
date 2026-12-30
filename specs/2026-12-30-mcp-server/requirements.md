@@ -141,6 +141,14 @@ claude
 - The SDK documentation mounts the server at `/`. We add one route for `/mcp` instead. With a mount at `/`, the API answers 404 instead of 405 for a wrong method, and `/api/clients/` no longer leads to `/api/clients`. This was tested with our version of FastAPI.
 - The fields without tags become the base of `NewRequest` and `RequestChanges`, so every field rule still exists once.
 
+### A slow query does not block the app
+
+Checked in the code of `mcp` 2.4.1 and with a test, in task group 2:
+
+- **Tools:** the SDK runs a normal function in a worker thread, so other calls continue. An `async` function would run on the event loop and block them. So every tool is a normal function, and it reads all its data before it returns.
+- **Token check:** the SDK awaits it on the event loop. `login.py` moves its query to a worker thread with `to_thread.run_sync` from `anyio`.
+- **Test:** it locks the table `users` and then `projects`, so that the token check and then the tool has to wait. `/api/health` still answers in that time.
+
 ### New in the services
 
 The search in notes was planned. Two small additions are needed too:
