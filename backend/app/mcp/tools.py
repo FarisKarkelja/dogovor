@@ -12,12 +12,21 @@ from app.mcp.login import LoginTokens, user_session
 from app.schemas.fields import RecordId, text_up_to
 from app.schemas.notes import NoteList
 from app.schemas.projects import ProjectList
-from app.schemas.requests import RequestList, Status
+from app.schemas.requests import (
+    NewRequest,
+    NewRequestWithoutTags,
+    RequestChanges,
+    RequestChangesWithoutTags,
+    RequestDetails,
+    RequestList,
+    Status,
+)
 from app.services import notes, projects, requests
 from app.services.errors import NotFound
 
 MAX_RECORDS = 50  # in one answer
 READ_ONLY = ToolAnnotations(read_only_hint=True)
+ONLY_ADDS = ToolAnnotations(destructive_hint=False)  # it changes no record that already exists
 
 server = MCPServer(
     "Dogovor",
@@ -82,3 +91,31 @@ def search_notes(words: text_up_to(200), project_id: RecordId | None = None) -> 
     with tool_errors(), user_session() as (session, user):
         found = notes.search_notes(session, user, words, project_id)
     return NoteList(total=len(found), notes=found[:MAX_RECORDS])
+
+
+@server.tool(annotations=ONLY_ADDS)
+def create_request(project_id: RecordId, request: NewRequestWithoutTags) -> RequestDetails:
+    """Add a change request from a client to a project. Returns the saved request.
+
+    - project_id: the id from list_projects
+    - request: the title and the description are required
+    """
+    new_request = NewRequest(**request.model_dump())
+    with tool_errors(), user_session() as (session, user):
+        return requests.create_request(session, user, project_id, new_request)
+
+
+# Not ONLY_ADDS, because a new value replaces the old one.
+@server.tool()
+def update_request(request_id: RecordId, changes: RequestChangesWithoutTags) -> RequestDetails:
+    """Change a change request from a client. Returns the saved request.
+
+    - request_id: the id from list_requests or create_request
+    - changes: only the fields to change. Every other field stays as it is, and so do the tags.
+
+    To remove the due date, send "due_date": null. No other field can be null.
+    """
+    # Without exclude_unset, a missing field would count as sent.
+    sent_changes = RequestChanges(**changes.model_dump(exclude_unset=True))
+    with tool_errors(), user_session() as (session, user):
+        return requests.change_request(session, user, request_id, sent_changes)

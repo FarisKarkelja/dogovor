@@ -1,5 +1,10 @@
-"""Tests for the MCP tools, in memory. The login over HTTP is in test_mcp_login.py."""
+"""Tests for the MCP tools, in memory. The login over HTTP is in test_mcp_login.py.
 
+Every tool needs an entry in TOOLS, and in WITH_ID if it takes the id of a record.
+The entries decide which ownership tests it gets.
+"""
+
+from contextlib import nullcontext
 from datetime import date
 
 import anyio
@@ -10,12 +15,27 @@ from mcp.server.auth.provider import AccessToken
 from app.database import engine
 from app.mcp.tools import server
 from app.services import projects
-from helpers import BAD_IDS, bad_texts, log_in_as, save_for_real
+from helpers import BAD_IDS, all_rows, bad_texts, log_in_as, save_for_real
 from records import new_client, new_note, new_project, new_request, new_user
+from test_ownership import owners, save_records
+from test_requests import BAD_VALUES as BAD_FIELDS
+from test_requests import FULL, NEW
 
-# Each tool, with arguments that are valid for the owner.
-TOOLS = {"list_projects": {}, "list_requests": {}, "search_notes": {"words": "menu"}}
-READ_ONLY = {"list_projects", "list_requests", "search_notes"}
+# Each tool, with arguments that are valid for the owner. A test with records sets the real id.
+TOOLS = {
+    "list_projects": {},
+    "list_requests": {},
+    "search_notes": {"words": "menu"},
+    "create_request": {"project_id": 1, "request": NEW},
+    "update_request": {"request_id": 1, "changes": {"title": "Changed"}},
+}
+READ_ONLY = ["list_projects", "list_requests", "search_notes"]
+WITH_ID = {
+    "list_requests": "project_id",
+    "search_notes": "project_id",
+    "create_request": "project_id",
+    "update_request": "request_id",
+}
 
 BAD_VALUES = {
     ("list_requests", "status"): {
@@ -30,6 +50,10 @@ BAD_VALUES = {
     ("list_requests", "project_id"): BAD_IDS,
     ("search_notes", "words"): bad_texts(200) | {"null": None},
     ("search_notes", "project_id"): BAD_IDS,
+    ("create_request", "project_id"): BAD_IDS | {"null": None},
+    ("create_request", "request"): {"null": None},
+    ("update_request", "request_id"): BAD_IDS | {"null": None},
+    ("update_request", "changes"): {"null": None},
 }
 
 
@@ -55,8 +79,11 @@ def log_in(monkeypatch, user):
 
 @pytest.fixture
 def user(monkeypatch, session, freelancer):
-    """The tools act for the freelancer and use the rolled-back session."""
-    monkeypatch.setattr("app.mcp.login.engine", session.get_bind())
+    """The tools act for the freelancer and use the rolled-back session, like the API in "api".
+
+    With a session of their own, all_rows would also undo and so hide what a tool has saved.
+    """
+    monkeypatch.setattr("app.mcp.login.Session", lambda engine: nullcontext(session))
     log_in(monkeypatch, freelancer)
     return freelancer
 
@@ -65,6 +92,8 @@ def test_every_tool_has_an_entry():
     tools = ask_server(lambda client: client.list_tools()).tools
 
     assert {tool.name for tool in tools} == set(TOOLS)
+    ids = [(tool.name, field) for tool in tools for field in tool.input_schema["properties"]]
+    assert {(name, field) for name, field in ids if field.endswith("_id")} == set(WITH_ID.items())
 
 
 @pytest.mark.parametrize("name", TOOLS)
@@ -106,11 +135,27 @@ def test_database_session_closes_also_after_an_error(real_commits, monkeypatch):
     assert after_success == after_error == before
 
 
-def test_only_tools_that_read_are_marked_as_read_only():
+def test_each_tool_is_marked_with_what_it_can_change():
     tools = ask_server(lambda client: client.list_tools()).tools
 
-    marked = {tool.name for tool in tools if tool.annotations and tool.annotations.read_only_hint}
-    assert marked == READ_ONLY
+    hints = {tool.name: tool.annotations for tool in tools if tool.annotations}
+    assert {name for name in hints if hints[name].read_only_hint} == set(READ_ONLY)
+    # update_request is not here, because it replaces old values.
+    assert {name for name in hints if hints[name].destructive_hint is False} == {"create_request"}
+
+
+@pytest.mark.parametrize("name", TOOLS)
+def test_unexpected_error_shows_no_details(monkeypatch, name):
+    def fail(engine):
+        raise RuntimeError("An invented detail")
+
+    monkeypatch.setattr("app.mcp.login.Session", fail)
+
+    answer = call_tool(name, **TOOLS[name])
+
+    assert answer.is_error
+    assert [content.text for content in answer.content] == [f"Error executing tool {name}"]
+    assert answer.structured_content is None
 
 
 @pytest.mark.parametrize(
@@ -129,21 +174,6 @@ def test_wrong_argument_is_refused_without_repeating_it(user, name, field, value
     assert message.startswith(f"Error executing tool {name}: 1 validation error")
     assert message.splitlines()[1].partition(".")[0] == field
     assert "input_value" not in message
-
-
-@pytest.mark.parametrize("name", ["list_requests", "search_notes"])
-def test_another_freelancers_project_looks_like_a_missing_one(
-    user, session, other_freelancer, name
-):
-    project = new_project(client=new_client(user=other_freelancer))
-    session.add(project)
-    session.commit()
-
-    for project_id in [project.id, 2147483647]:
-        answer = call_tool(name, **TOOLS[name], project_id=project_id)
-
-        assert answer.is_error
-        assert answer.content[0].text == f"Error executing tool {name}: Project not found."
 
 
 def test_list_projects_returns_every_field_of_the_api_and_the_client(user, session, api):
@@ -322,3 +352,156 @@ def test_search_notes_returns_at_most_50_and_the_total(user, session):
 
     assert answer["total"] == 51
     assert [note["id"] for note in answer["notes"]] == newest_first[:50]
+
+
+@pytest.mark.parametrize("fields", [NEW, FULL], ids=["defaults", "all fields"])
+def test_create_request_saves_and_answers_the_same_as_the_api(user, me, session, fields):
+    project_id = save_records(session, user)["project_id"]
+    from_api = me.post(f"/api/projects/{project_id}/requests", json=fields).json()
+
+    answer = call_tool("create_request", project_id=project_id, request=fields).structured_content
+
+    own_values = {"id": answer["id"], "created_at": answer["created_at"]}
+    assert answer["id"] != from_api["id"]
+    assert answer == from_api | own_values
+    assert me.get(f"/api/requests/{answer['id']}").json() == answer
+
+
+def test_create_request_needs_a_title_and_a_description(user):
+    answer = call_tool("create_request", project_id=1, request={})
+
+    assert answer.is_error
+    lines = answer.content[0].text.splitlines()
+    fields = [line for line in lines if line.startswith("request.")]
+    assert fields == ["request.title", "request.description"]
+
+
+@pytest.fixture
+def full_request(user, me, session):
+    """An own request as in the API, with a tag and a value in every field."""
+    request_id = save_records(session, user)["request_id"]
+    request = me.patch(f"/api/requests/{request_id}", json=FULL).json()
+    assert request["tags"]
+    return request
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"title": "New title"},
+        {"description": "New description"},
+        {"status": "done"},
+        {"priority": "low"},
+        {"due_date": "2126-04-01"},
+        {"due_date": None},
+        {"title": "New title", "status": "done", "due_date": None},
+    ],
+    ids=str,
+)
+def test_update_request_changes_only_the_sent_fields_and_keeps_the_tags(me, full_request, changes):
+    answer = call_tool("update_request", request_id=full_request["id"], changes=changes)
+
+    assert answer.structured_content == full_request | changes
+    assert me.get(f"/api/requests/{full_request['id']}").json() == full_request | changes
+
+
+def test_update_request_with_empty_changes_changes_nothing(session, full_request):
+    before = all_rows(session)
+
+    answer = call_tool("update_request", request_id=full_request["id"], changes={})
+
+    assert answer.structured_content == full_request
+    assert all_rows(session) == before
+
+
+@pytest.fixture(params=["create_request", "update_request"])
+def write(request, user, session):
+    """Sends fields to create a request, and in a second test to change one."""
+    ids = save_records(session, user)
+
+    def write(fields):
+        if request.param == "create_request":
+            return call_tool("create_request", project_id=ids["project_id"], request=fields)
+        return call_tool("update_request", request_id=ids["request_id"], changes=fields)
+
+    return write
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        pytest.param(field, value, id=f"{field}-{case}")
+        for field, values in BAD_FIELDS.items()
+        if field != "tag_ids"
+        for case, value in values.items()
+    ]
+    # The empty list of tags would remove the tags of a request.
+    + [(field, []) for field in ["tag_ids", "invented_field", "overdue", "project_id", "user_id"]],
+)
+def test_wrong_or_unknown_field_is_refused_and_nothing_is_saved(write, session, field, value):
+    before = all_rows(session)
+
+    answer = write(FULL | {field: value})
+
+    assert answer.is_error
+    message = answer.content[0].text
+    assert "1 validation error" in message
+    assert message.splitlines()[1].partition(".")[2] == field
+    assert "input_value" not in message
+    assert all_rows(session) == before
+    assert not write(FULL).is_error  # so only this field made the difference
+
+
+# The tests below are for the tools what test_ownership.py is for the API.
+
+
+@pytest.mark.parametrize(("name", "id_name"), WITH_ID.items())
+def test_another_freelancers_record_looks_like_a_missing_one(
+    user, session, other_freelancer, monkeypatch, name, id_name
+):
+    save_records(session, user)
+    others_id = save_records(session, other_freelancer)[id_name]
+    for_others = TOOLS[name] | {id_name: others_id}
+    before = all_rows(session)
+
+    others = call_tool(name, **for_others)
+    with_user_id = call_tool(name, **for_others, user_id=other_freelancer.id)
+    missing = call_tool(name, **TOOLS[name] | {id_name: 2147483647})
+
+    record = id_name.removesuffix("_id").capitalize()  # for example "Project"
+    assert missing.is_error
+    assert missing.content[0].text == f"Error executing tool {name}: {record} not found."
+    assert others == with_user_id == missing
+    assert all_rows(session) == before
+    # The same call works for the owner, so only the owner made the difference.
+    log_in(monkeypatch, other_freelancer)
+    assert not call_tool(name, **for_others).is_error
+
+
+@pytest.mark.parametrize("name", READ_ONLY)
+def test_list_shows_only_own_records(user, session, other_freelancer, name):
+    ids = save_records(session, user)
+    save_records(session, other_freelancer)
+
+    answer = call_tool(name, **TOOLS[name])
+    with_user_id = call_tool(name, **TOOLS[name], user_id=other_freelancer.id)
+
+    records = name.rpartition("_")[2]  # for example "projects"
+    own_id = ids[records.removesuffix("s") + "_id"]
+    assert answer.structured_content["total"] == 1
+    assert [record["id"] for record in answer.structured_content[records]] == [own_id]
+    assert with_user_id == answer
+
+
+def test_new_request_is_in_the_users_own_project(user, session, other_freelancer):
+    project_id = save_records(session, user)["project_id"]
+    save_records(session, other_freelancer)
+    before = owners(session, "requests")
+
+    answer = call_tool(
+        "create_request", project_id=project_id, request=NEW, user_id=other_freelancer.id
+    ).structured_content
+
+    assert answer["project_id"] == project_id
+    assert answer["id"] not in before
+    assert owners(session, "requests") == before | {answer["id"]: user.id}

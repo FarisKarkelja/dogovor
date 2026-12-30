@@ -12,7 +12,9 @@ Priority = Literal["low", "medium", "high"]
 TagIds = Annotated[list[RecordId], Field(max_length=50)]  # the same id twice counts as two here
 
 
-class NewRequest(BaseModel):
+class NewRequestWithoutTags(BaseModel):
+    """The fields of a new request. Tags cannot be set here."""
+
     model_config = ConfigDict(extra="forbid")
 
     title: text_up_to(200)
@@ -20,11 +22,14 @@ class NewRequest(BaseModel):
     status: Status = "open"
     priority: Priority = "medium"
     due_date: date | None = None
+
+
+class NewRequest(NewRequestWithoutTags):
     tag_ids: TagIds = []
 
 
-class RequestChanges(BaseModel):
-    """Only the fields that are sent are changed."""
+class RequestChangesWithoutTags(BaseModel):
+    """Only the fields that are sent are changed. Tags cannot be changed here."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -34,7 +39,12 @@ class RequestChanges(BaseModel):
     status: Status = None
     priority: Priority = None
     due_date: date | None = None
-    tag_ids: TagIds = None
+
+
+class RequestChanges(RequestChangesWithoutTags):
+    """Only the fields that are sent are changed."""
+
+    tag_ids: TagIds = None  # can be missing, but a sent null is refused
 
 
 class TagOfRequest(BaseModel):
