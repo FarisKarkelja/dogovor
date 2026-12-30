@@ -69,3 +69,10 @@ class RequestWithParents(RequestDetails):
 
     project: ParentOfRequest
     client: ParentOfRequest
+
+
+class RequestList(BaseModel):
+    """The answer of the MCP tool. The total also counts the requests that are left out."""
+
+    total: int
+    requests: list[RequestWithParents]
