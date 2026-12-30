@@ -80,7 +80,7 @@ git diff main -- backend/requirements.txt
 
 - [ ] Nothing from Phase 8 or later is included, and nothing from "Out of scope" in `requirements.md`.
 - [ ] `tech-stack.md`, `roadmap.md`, `README.md` and `CLAUDE.md` have the planned changes.
-- [ ] Every new or changed step in `README.md` has been done and works.
+- [ ] Every new or changed step in `README.md` has been done and works, except the macOS/Linux commands. The README says that they are not tested yet. The Linux commands are tested in Phase 10. The macOS commands should work the same way, but they are not tested.
 - [ ] There is one approved commit for each task group in `plan.md`.
 
 ## Cleanup

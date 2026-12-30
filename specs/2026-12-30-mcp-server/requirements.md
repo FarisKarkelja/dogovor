@@ -121,7 +121,7 @@ Remove-Variable login, body
 claude
 ```
 
-- These commands are for Windows. The token commands for macOS/Linux are written in task group 5.
+- These commands are for Windows. The commands for macOS/Linux are in `README.md`, step 11. They use only Python, which the app needs anyway. They are written in this phase, but not tested yet. The Linux commands are tested in Phase 10. The macOS commands should work the same way, but they are not tested.
 - The token exists only in this window and in the programs started from it. It is not saved on disk.
 - `.mcp.json` has only the name of the variable, `${DOGOVOR_TOKEN}`.
 - **After 8 hours** every call gets 401. The user closes Claude Code, runs the commands again and continues with `claude --continue`. A restart is needed because Claude Code gets the variable only when it starts.
@@ -182,7 +182,8 @@ All three start from the queries in `services/ownership.py`. A project filter fi
 
 - Claude Code asks once before it uses the servers from this file.
 - **Context7** gives current library documentation. Its questions go to an outside service, so they never contain code, data or secrets of the project.
-- **Playwright** controls a browser. With `--isolated`, it does not save the browser profile, so no login stays on disk.
+- **Playwright** controls a browser. With `--isolated`, it does not save the browser profile, so no login stays on disk. It saves pages and screenshots in `.playwright-mcp/`, so this folder is in `.gitignore`.
+- Both start on Windows as written here. `npx` does not need `cmd /c`.
 - Neither is part of the app.
 
 ## Tests
@@ -211,7 +212,7 @@ The status in `roadmap.md` and the boxes of the Phase 6 `validation.md` change t
   - Context7 and Playwright are listed as development tools, not as parts of the app
   - the open decision for Phase 7 is removed
 
-`README.md` and `CLAUDE.md` change in the last task group. `mission.md` does not change.
+`README.md` and `CLAUDE.md` change in the last task group. Phase 10 in `roadmap.md` then also gets an optional page that helps a user connect an AI agent. `mission.md` does not change.
 
 ## Recorded for later phases
 

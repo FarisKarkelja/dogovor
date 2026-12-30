@@ -90,7 +90,7 @@ If step 11 does not work, the work stops and Claude asks the user about the fall
 1. Add Context7 and Playwright to `.mcp.json`. Check on Windows that both start. If Playwright writes files in the project, add their folder to `.gitignore`.
 2. Update `README.md`:
    - what works now and what is still planned
-   - a new step 11, "Connect an AI agent": the token commands, the first start, what to ask, and what to do after 8 hours. The steps for the token and the MCP connection are written for Windows PowerShell and for macOS/Linux.
+   - a new step 11, "Connect an AI agent": the token commands, the first start, what to ask, and what to do after 8 hours. The steps for the token and the MCP connection are written for Windows PowerShell and for macOS/Linux. The README says that the macOS/Linux commands are not tested yet. The Linux commands are tested in Phase 10. The macOS commands should work the same way, but they are not tested.
    - "Update an older copy", because there is a new package
    - the number of tests, and new rows under "If something goes wrong"
 3. Update `CLAUDE.md`:
@@ -98,10 +98,11 @@ If step 11 does not work, the work stops and Claude asks the user about the fall
    - `/mcp` uses its own login check and is not in the OpenAPI schema, so it has its own tests
    - never print `DOGOVOR_TOKEN`
    - what Context7 and Playwright are for
+4. In `roadmap.md`, add the optional page that helps a user connect an AI agent to Phase 10.
 
 `.github/workflows/tests.yml` needs no change.
 
-**Finished when:** every new or changed step in `README.md` has been done and works.
+**Finished when:** every new or changed step in `README.md` has been done and works, except the macOS/Linux commands.
 
 ## After the last group
 

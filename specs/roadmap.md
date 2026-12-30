@@ -169,3 +169,5 @@ The README must include:
 - how to connect the MCP server
 
 Optional, if time allows: a few Vitest tests for the auth store and `services/api.js`.
+
+Optional, if time allows: a small page in the app that helps a user connect an AI agent.

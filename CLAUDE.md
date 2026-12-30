@@ -71,6 +71,24 @@ The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) ov
 - **"Request" means a change request** from a client, not an HTTP request.
 - **Several ways in, one ownership rule:** the web app, the weekly n8n email, the MCP server and the Ask page all use the same records. Each one must limit results to a single freelancer. Requests and notes sit two levels below the client, so check ownership through project and client.
 
+### Folder `backend/app/mcp`
+
+The MCP server. It is a part of the FastAPI app, at the address `/mcp`.
+
+- `login.py`: checks the login token of every call, and gives a tool its user and database session
+- `tools.py`: the server and its five tools
+
+`/mcp` has its own login check instead of `CurrentUser`. It is not in the OpenAPI schema, so `test_login.py` and `test_ownership.py` do not cover it. Its tests are `test_mcp_login.py` and `test_mcp_tools.py`.
+
+To add a tool:
+
+1. The list of tools is a decision in `specs/tech-stack.md`. Ask the user and update that file first.
+2. Write the tool in `tools.py` as a normal function, never `async`. An `async` tool would block the whole app during a query.
+3. Keep it as thin as a router: no rules and no queries, only a call to `services/`, with the schemas of the API. A list returns at most `MAX_RECORDS` records and the total.
+4. Take the user only from `user_session()`, never from an argument. Put `tool_errors()` around it if the service can raise `NotFound`.
+5. Mark a tool that only reads with `READ_ONLY`, and one that only adds with `ONLY_ADDS`. Keep its docstring short and exact, because the agent chooses a tool by it.
+6. Add its entries in `test_mcp_tools.py`: always in `TOOLS`, in `READ_ONLY` if it only reads, in `WITH_ID` if it takes the id of a record, and its wrong arguments in `BAD_VALUES`. These entries decide which ownership tests it gets.
+
 ### Folder `automations/`
 
 - `weekly-summary.json`: the n8n workflow of the weekly email, exported from n8n
@@ -105,6 +123,13 @@ Use these instead of writing new ones. `EditProjectPage.jsx` and `ProjectForm.js
 - **Delete:** `DeleteDialog`, always outside the form.
 - **Look:** `Card`, and `Button` or `ButtonLink`.
 
+### Servers for development
+
+`.mcp.json` has the server `dogovor` and two ready-made servers. These two are only tools for development, so nothing in `backend/` or `frontend/` uses them.
+
+- **Context7:** the current documentation of a library. Its questions go to an outside service, so never put code, data or secrets of the project in them.
+- **Playwright:** a browser to look at the running app, not for automated tests. If a page needs a login, the user logs in by hand in the window that it opens. It saves files in `.playwright-mcp/`, which Git ignores.
+
 ## Rules that are easy to break
 
 - Another freelancer's record returns 404, never 403. Every endpoint that touches user data needs a test for this.
@@ -123,5 +148,6 @@ Use these instead of writing new ones. `EditProjectPage.jsx` and `ProjectForm.js
 - On the Ask page, the backend builds the source list from the retrieved records, never from the model's text.
 - Do not use pgvector, a separate vector database, or any feature that ties the app to one hosting provider.
 - Never read, print or commit `.env` files.
+- Never print `DOGOVOR_TOKEN` or a list of all environment variables. The token gives access like a password.
 - Never ask the user to paste a secret. Tell them which `.env` variable to set.
 - Use invented demo data in seeds, tests and examples, never real client data.
