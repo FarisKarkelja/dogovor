@@ -360,7 +360,7 @@ These steps use Claude Code. [Install it](https://code.claude.com/docs/en/setup)
    claude
    ```
 
-   The first time, Claude Code asks if you trust this folder. Then it asks about the servers in the file `.mcp.json`. If you see a list, select `dogovor`. You do not need the other two. If you see only `dogovor`, choose **Use this MCP server**.
+   The first time, Claude Code asks if you trust this folder. Then it shows a list of the new servers in the file `.mcp.json`, all already ticked. Keep `dogovor` ticked and choose **Enable selected**. The other two are only for development, and you can untick them with the space key. If `dogovor` is not in the list, you approved it before. If Claude Code asks only about `dogovor`, approve it.
 
 4. Type `/mcp` and press Enter. You should see `dogovor` as connected, with 5 tools.
 5. Go back with Esc and ask `List my projects in Dogovor`. Claude Code asks you before it uses a tool. Choose the normal **Yes**, not the answer that stops asking. This way you see every call before it runs. You should see Lejla's 4 projects with their clients.
@@ -435,7 +435,7 @@ Everything after that is the same as on Windows, from point 3 on.
 - **Context7** gives Claude Code the current documentation of a library. Your question goes to an outside service, so never put code, data or secrets of the project in it.
 - **Playwright** lets Claude Code open the app in a browser and click through it. It needs Google Chrome. It saves pages and screenshots in the folder `.playwright-mcp`, which Git ignores.
 
-To use them, select them too when Claude Code asks about the servers. `/mcp` should then show `context7` and `playwright` as connected.
+To use them, keep them ticked too in the list of new servers, and choose **Enable selected**. `/mcp` should then show `context7` and `playwright` as connected.
 
 ## Update an older copy
 
