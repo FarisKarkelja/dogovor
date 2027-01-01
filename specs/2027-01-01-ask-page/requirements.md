@@ -101,7 +101,7 @@ Both searches use the same text of a record: its title, its text, and the names 
 ### By words
 
 - A record matches if it has at least one important word of the question. A whole question almost never matches word for word.
-- The order is the score of PostgreSQL, `ts_rank`. It is calculated for each question, without a new column or index, because the data is small.
+- The order is the score of PostgreSQL, `ts_rank`. It is calculated for each question, without a new column or index, because the data is small. With equal scores, notes come before requests, then the lowest id.
 
 ### Why the English setting
 
@@ -275,6 +275,7 @@ No package is new. In `requirements.txt`, `httpx2` moves from "Tests" to "App".
 - The model chooses the numbers, so it can leave out a record that it used, or name one that it did not need.
 - If more than 50 records have no current embedding, the older ones are found only by words until the next questions.
 - Without Gemini, Bosnian words match mostly in the same form, and "racun" does not find "račun".
+- The word search reads "lunch/dinner" as one word, so "dinner" does not find it. The search by meaning can still find the record.
 - The answer is in the language of the question, but the page is in English.
 
 ## Changes to other documents
