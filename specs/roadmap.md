@@ -15,7 +15,7 @@ There are 10 phases, in a fixed order set by the course.
 | 4 | Core backend | ✅ Done |
 | 5 | Core frontend | ✅ Done |
 | 6 | Automation (n8n) | ✅ Done |
-| 7 | MCP server | In progress |
+| 7 | MCP server | ✅ Done |
 | 8 | RAG | Not started |
 | 9 | Deployment and CI/CD | Not started |
 | 10 | Final polish | Not started |

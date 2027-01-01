@@ -91,14 +91,14 @@ git diff main -- backend/requirements.txt
 
 The user pushes the branch and creates the pull request.
 
-- [ ] The backend test job is green.
-- [ ] The frontend build job is green.
+- [x] The backend test job is green.
+- [x] The frontend build job is green.
 
 ## Phase 7 is done when
 
 - [x] An agent can list, create and update requests and search notes, with five tools, two of which write.
 - [x] Two freelancers never see or change each other's data.
 - [x] All tests pass.
-- [ ] The pull request is merged.
+- [x] The pull request is merged.
 
 After the merge, Phase 7 is marked ✅ in `roadmap.md` on the next branch, never directly on main.
