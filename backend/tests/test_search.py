@@ -1,10 +1,12 @@
 """Tests for the search of the Ask page. They call the service directly, without a route."""
 
+from datetime import UTC, datetime
+
 import pytest
 
 from app.models import Note
 from app.services.search import Record, by_words, own_records
-from records import new_client, new_note, new_project, new_request
+from records import new_client, new_embedding, new_note, new_project, new_request
 from test_requests import sent_queries
 
 SYMBOLS = ["&", "|", "!", "'", ":", "\\", '"', "%", "*", "(", ")", "<->"]
@@ -35,19 +37,25 @@ def found(session, user, question):
 
 
 def test_every_record_has_exactly_its_own_values(session, freelancer, website):
-    note, request = new_note(project=website), new_request(project=website)
-    save(session, note, request)
-    parents = {
+    website.client.company = "Blue Fig Bistro"
+    note = new_note(project=website, updated_at=datetime(2026, 5, 1, tzinfo=UTC))
+    request = new_request(project=website, updated_at=datetime(2026, 5, 2, tzinfo=UTC))
+    save(session, note, request, new_embedding(note=note, fingerprint="a" * 64, vector=[0.5, -2.0]))
+    same = {
         "project": {"id": website.id, "name": website.name},
         "client": {"id": website.client.id, "name": website.client.name},
+        "company": "Blue Fig Bistro",
+        "word_score": 0,
     }
+    of_note = {"changed_at": note.updated_at, "fingerprint": "a" * 64, "vector": [0.5, -2.0]}
+    of_request = {"changed_at": request.updated_at, "fingerprint": None, "vector": None}
 
     records = own_records(session, freelancer, "zebra")
 
     # Without a match, both are still in the list, with the score 0.
     assert sorted(records, key=lambda record: record.type) == [
-        Record("note", note.id, None, note.content, **parents, word_score=0),
-        Record("request", request.id, request.title, request.description, **parents, word_score=0),
+        Record("note", note.id, None, note.content, **same, **of_note),
+        Record("request", request.id, request.title, request.description, **same, **of_request),
     ]
     assert by_words(records) == []
 
@@ -193,8 +201,9 @@ def test_only_own_records_even_if_another_freelancers_match_better(
 
 
 def test_equal_scores_always_give_the_same_order():
+    same = {"company": None, "changed_at": None, "fingerprint": None, "vector": None}
     records = [
-        Record(record_type, record_id, None, "Delivery", {}, {}, word_score=0.1)
+        Record(record_type, record_id, None, "Delivery", {}, {}, **same, word_score=0.1)
         for record_type in ["note", "request"]
         for record_id in [1, 2]
     ]
