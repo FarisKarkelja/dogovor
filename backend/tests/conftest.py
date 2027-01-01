@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import httpx2
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -35,6 +36,9 @@ os.environ["API_HOST"] = "127.0.0.1"
 os.environ["API_PORT"] = "8000"
 os.environ["JWT_SECRET"] = "invented-secret-only-for-tests-" * 3
 os.environ["DEMO_PASSWORD"] = "invented-demo-password-only-for-tests"
+os.environ["GEMINI_API_KEY"] = ""  # so no test ever has the real key
+os.environ["GEMINI_EMBEDDING_MODEL"] = "gemini-embedding-2"
+os.environ["GEMINI_ANSWER_MODEL"] = "gemini-3.5-flash-lite"
 # PostgreSQL stops a call that waits too long for a lock, so a failed test never hangs.
 os.environ["PGOPTIONS"] = "-c lock_timeout=10s"
 
@@ -42,6 +46,7 @@ from app import login_limit  # noqa: E402
 from app.database import engine, get_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
+from fake_gemini import FakeGemini  # noqa: E402
 from helpers import log_in_as  # noqa: E402
 from records import new_user  # noqa: E402
 
@@ -50,6 +55,23 @@ from records import new_user  # noqa: E402
 def no_login_attempts():
     """Every test starts without counted logins."""
     login_limit.attempts.clear()
+
+
+@pytest.fixture(autouse=True)
+def gemini(monkeypatch):
+    """Keep every test away from Google. A call without a prepared answer makes the test fail."""
+    fake = FakeGemini()
+    send = httpx2.HTTPTransport.handle_request
+
+    def handle_request(transport, request):
+        if request.url.host == "127.0.0.1":  # test_mcp_login.py calls the app on a real server
+            return send(transport, request)
+        return fake.receive(request)
+
+    monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", handle_request)
+    yield fake
+    # The error of the call is not enough, because the app could catch it.
+    assert fake.unexpected == []
 
 
 @pytest.fixture

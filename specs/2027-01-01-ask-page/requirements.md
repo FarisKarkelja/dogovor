@@ -63,7 +63,22 @@ The limits of our project:
 | Gemini 3.5 Flash Lite | 15 | 250,000 | 500 |
 | Gemini Embedding 2 | 100 | 30,000 | 1,000 |
 
-**How a batch counts:** the docs do not say it. A [developer's report](https://github.com/hem436/Sprinters/issues/51) says that every text in a batch counts as one request, also for this model. This is a weak source, but the design expects it, because it is the worse case. Task group 3 checks it on the usage page of Google AI Studio. Our own result then replaces this report and its link.
+**How a batch counts:** every text in a batch counts as one request. The docs do not say it, so task group 3 checked it.
+
+### Results of the real check
+
+On 1 January 2027, 9 invented texts were sent in 2 calls. Each call was made once.
+
+| | Call 1 | Call 2 |
+|---|---|---|
+| Texts | 5 short ones | 4 with 5,000 characters each, half in English and half in Bosnian |
+| Vectors | 5, each with 768 numbers | 4, each with 768 numbers |
+| Tokens | 101 | 6,634 |
+| Time | 0.8 seconds | 0.8 seconds |
+
+- **Requests:** the usage page of Google AI Studio showed 0 before the check. After it, it showed 9 per minute and 9 per day. So each text counted, not each call.
+- **Tokens:** the numbers in the table come from Google's answers. The usage page still showed 0 tokens per minute. 20,000 characters used 6,634 tokens, so 60,000 characters use about 20,000. Other texts can use more.
+- **Size of a vector:** `outputDimensionality` is set directly in the entry of each text, as in Google's own Python SDK. Google's reference shows it inside `embedContentConfig`, which was not tested.
 
 ### Settings
 
@@ -78,7 +93,8 @@ The limits of our project:
 
 ### Rules for both calls
 
-- The embeddings call has a limit of 10 seconds, and the answer call 20. Nothing is tried twice, because that would use the quota faster.
+- Each step of a call, such as connecting or waiting for the answer, has a time limit: 10 seconds in the embeddings call, and 20 in the answer call. So with a very slow connection, a whole call can take longer.
+- Nothing is tried twice, because that would use the quota faster.
 - Every problem becomes one error, `GeminiUnavailable`: no key, no connection, too slow, a status code other than 200, or an answer without the expected content.
 
 ## How one question works

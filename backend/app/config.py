@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     api_port: int
     # Signs the login tokens. repr=False keeps it out of printed settings.
     jwt_secret: str = Field(min_length=32, repr=False)
+    # Without a key the app starts too, and the Ask page shows only the word search.
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_embedding_model: str = "gemini-embedding-2"
+    gemini_answer_model: str = "gemini-3.5-flash-lite"
 
     @property
     def cors_origin_list(self) -> list[str]:
