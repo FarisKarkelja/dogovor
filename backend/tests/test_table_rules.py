@@ -1,3 +1,5 @@
+import math
+from array import array
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -5,7 +7,15 @@ from sqlalchemy import func, insert, null, select
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 from app.models import request_tags
-from records import new_client, new_note, new_project, new_request, new_tag, new_user
+from records import (
+    new_client,
+    new_embedding,
+    new_note,
+    new_project,
+    new_request,
+    new_tag,
+    new_user,
+)
 
 LONG_AGO = datetime(2020, 1, 1, tzinfo=UTC)
 
@@ -43,6 +53,7 @@ def save(session, record):
         (new_request, "requests", "description"),
         (new_note, "notes", "content"),
         (new_tag, "tags", "name"),
+        (new_embedding, "embeddings", "fingerprint"),
     ],
 )
 def test_blank_text_is_refused(session, new_record, table, column, blank):
@@ -90,6 +101,10 @@ def test_uppercase_email_is_refused(session, new_record, table):
         (new_tag, "tags", "name"),
         (new_tag, "tags", "created_at"),
         (new_tag, "tags", "updated_at"),
+        (new_embedding, "embeddings", "fingerprint"),
+        (new_embedding, "embeddings", "vector"),
+        (new_embedding, "embeddings", "created_at"),
+        (new_embedding, "embeddings", "updated_at"),
     ],
 )
 def test_missing_value_is_refused(session, new_record, table, column):
@@ -113,7 +128,8 @@ def test_optional_columns_accept_null(session):
 
 
 @pytest.mark.parametrize(
-    "new_record", [new_user, new_client, new_project, new_request, new_note, new_tag]
+    "new_record",
+    [new_user, new_client, new_project, new_request, new_note, new_tag, new_embedding],
 )
 def test_id_cannot_be_chosen(session, new_record):
     details = error_when_saving(session, new_record(id=1), error=ProgrammingError)
@@ -129,6 +145,8 @@ def test_id_cannot_be_chosen(session, new_record):
         (new_request, "project_id", "fk_requests_project_id_projects"),
         (new_note, "project_id", "fk_notes_project_id_projects"),
         (new_tag, "user_id", "fk_tags_user_id_users"),
+        (new_embedding, "note_id", "fk_embeddings_note_id_notes"),
+        (new_embedding, "request_id", "fk_embeddings_request_id_requests"),
     ],
 )
 def test_parent_must_exist(session, new_record, column, constraint):
@@ -259,8 +277,43 @@ def test_bad_link_is_refused(session, change, sqlstate, rule):
     assert (details.sqlstate, details.constraint_name or details.column_name) == (sqlstate, rule)
 
 
+def test_embedding_without_a_note_or_request_is_refused(session):
+    details = error_when_saving(session, new_embedding(note=None))
+
+    assert details.constraint_name == "ck_embeddings_exactly_one_record"
+
+
+def test_embedding_with_a_note_and_a_request_is_refused(session):
+    project = new_project()
+    both = {"note": new_note(project=project), "request": new_request(project=project)}
+
+    details = error_when_saving(session, new_embedding(**both))
+
+    assert details.constraint_name == "ck_embeddings_exactly_one_record"
+
+
+@pytest.mark.parametrize(("new_record", "parent"), [(new_note, "note"), (new_request, "request")])
+def test_second_embedding_of_a_record_is_refused(session, new_record, parent):
+    record = new_record()
+    save(session, new_embedding(**{parent: record}))
+
+    details = error_when_saving(session, new_embedding(**{parent: record}))
+
+    assert details.constraint_name == f"uq_embeddings_{parent}_id"
+
+
+def test_vector_is_the_same_within_the_precision_of_real(session):
+    vector = [math.sin(number) for number in range(768)]
+
+    saved = save(session, new_embedding(vector=vector)).vector
+
+    # REAL keeps about 7 digits, and array("f") rounds to the same precision.
+    assert array("f", saved) == array("f", vector)
+
+
 @pytest.mark.parametrize(
-    "new_record", [new_user, new_client, new_project, new_request, new_note, new_tag]
+    "new_record",
+    [new_user, new_client, new_project, new_request, new_note, new_tag, new_embedding],
 )
 def test_timestamps_are_filled_in(session, new_record):
     record = new_record()
@@ -282,6 +335,7 @@ def test_timestamps_are_filled_in(session, new_record):
         (new_request, "title"),
         (new_note, "content"),
         (new_tag, "name"),
+        (new_embedding, "fingerprint"),
     ],
 )
 def test_updated_at_changes_on_an_update(session, new_record, column):

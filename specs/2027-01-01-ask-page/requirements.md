@@ -163,7 +163,7 @@ Creating missing embeddings when the user asks is the simplest safe way. Saving 
 | `id`, `created_at`, `updated_at` | as in every table |
 | `note_id` | unique, `ON DELETE CASCADE` |
 | `request_id` | unique, `ON DELETE CASCADE` |
-| `fingerprint` | 64 characters |
+| `fingerprint` | 64 characters, not blank |
 | `vector` | `REAL[]` |
 
 - A CHECK constraint makes sure that exactly one of `note_id` and `request_id` is set.
