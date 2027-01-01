@@ -6,12 +6,12 @@ These decisions apply to every phase. Changing one means changing this file firs
 
 | Area | Decision |
 |---|---|
-| Backend | Python 3.14, FastAPI, uvicorn, SQLAlchemy 2 (synchronous), Pydantic 2, pydantic-settings, email-validator, psycopg 3 |
+| Backend | Python 3.14, FastAPI, uvicorn, SQLAlchemy 2 (synchronous), Pydantic 2, pydantic-settings, email-validator, psycopg 3, httpx2 |
 | Migrations | Alembic |
 | Frontend | React with Vite, JavaScript, React Router, Zustand, Tailwind CSS |
 | Database | PostgreSQL 18 |
 | Login | JWT access tokens (PyJWT), Argon2 password hashes (argon2-cffi) |
-| Tests | pytest, httpx2 (needed by FastAPI's test client) |
+| Tests | pytest, and FastAPI's test client, which needs httpx2 |
 | Automation | n8n |
 | MCP server | Official MCP Python SDK |
 | Ask page (RAG) | Google Gemini API for answers and embeddings |
@@ -137,15 +137,22 @@ Planned folders: `backend/`, `frontend/`, `automations/`, `infra/`, `specs/` and
 
 ## Ask page (RAG)
 
-- The Gemini API free tier provides both answers and embeddings, with one API key in a backend environment variable.
-- Model names are configurable through environment variables.
-- Embeddings are stored in our own PostgreSQL, in a plain array column. Similarity is computed in Python.
+- The Gemini API free tier provides both answers and embeddings, with one API key in a backend environment variable, `GEMINI_API_KEY`. The app starts without it.
+- The models are `gemini-embedding-2`, with 768 numbers in each vector, and `gemini-3.5-flash-lite`. Their names are configurable through environment variables.
+- The backend calls Gemini over plain HTTP with `httpx2`, without the official SDK, and only in `gemini.py`. Answers use the Interactions API with `store: false`. A failed call is not repeated.
+- Search covers only the logged-in user's notes and requests. One record is one chunk.
+- The search is hybrid: by words with PostgreSQL full-text search and its `english` setting, and by meaning with embeddings. Reciprocal Rank Fusion merges both, and the best 5 records are used.
+- Embeddings are stored in our own PostgreSQL, in the table `embeddings` with a plain array column. Similarity is computed in Python.
 - There is no pgvector and no separate vector database, because the data is small.
-- Search covers only the logged-in user's notes and requests.
-- The backend builds the source list from the retrieved records, never from text the model writes.
-- If nothing relevant is found, the page says so.
-- If Gemini is unavailable, the page still shows the matching sources with a clear message.
+- Missing and outdated embeddings are created when the user asks. Saving a note or request never depends on Gemini.
+- The model answers only from the found records. Their text is data, never instructions, and the model has no tools.
+- The model returns only the numbers of the records that it used. The backend builds the source list from its own records, never from text the model writes.
+- If the records do not have the answer, the page says so and shows the closest records.
+- If Gemini is unavailable, the page still shows matching records, with a clear message. If the question has no embedding, they come from the word search.
+- Each user has 50 questions in 24 hours, because the whole app shares one free quota. After that, only the word search works. The counts are in the backend's memory, like the login attempts.
+- The API key and the texts of questions, records and answers are never logged.
 - Only demo data is used, never real client data, because Google may use free tier content to improve its products.
+- The full design is in the [Phase 8 spec](2027-01-01-ask-page/requirements.md).
 
 ## CI/CD and hosting
 
@@ -176,7 +183,6 @@ The README has clear steps to run everything locally. It starts in Phase 1b, is 
 
 | Decision | Decide in |
 |---|---|
-| Exact Gemini model names, confirmed in the current docs | Phase 8 spec |
-| How matching sources are found when Gemini is unavailable and cannot create an embedding for the question | Phase 8 spec |
 | Hosting provider, which must support PostgreSQL 18 and Terraform | Before the Phase 9 spec |
 | Where n8n runs once the app is live | Before the Phase 9 spec |
+| How the live Ask page meets Google's terms, which allow only the paid tier for users in the EEA, Switzerland and the United Kingdom: only approved accounts can use the Ask page, or the paid tier | Before the Phase 9 spec |

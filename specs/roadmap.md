@@ -16,7 +16,7 @@ There are 10 phases, in a fixed order set by the course.
 | 5 | Core frontend | ✅ Done |
 | 6 | Automation (n8n) | ✅ Done |
 | 7 | MCP server | ✅ Done |
-| 8 | RAG | Not started |
+| 8 | RAG | In progress |
 | 9 | Deployment and CI/CD | Not started |
 | 10 | Final polish | Not started |
 
@@ -125,6 +125,14 @@ Decided in the Phase 4 spec: the search uses the shared ownership query. A reque
 
 Decided in the Phase 5 spec: a note has no page of its own, so a source on the Ask page links to the note's project. The menu has space for a fifth link.
 
+Decided in the Phase 8 spec:
+
+- The search is by words and by meaning, and the answer uses the best 5 records. Without Gemini, the word search still shows matching records.
+- Embeddings are created when the user asks, so saving a record never depends on Gemini.
+- Only the records that the model names by number are shown as sources.
+- Each user has 50 questions in 24 hours.
+- There is no chat history and no new MCP tool.
+
 ### 9. Deployment and CI/CD
 
 **Done when:** Terraform creates the hosting, GitHub Actions tests every pull request and deploys every merge to main, a health check passes, the live URL works, and n8n, MCP and Ask are checked against the live app.
@@ -155,6 +163,13 @@ Recorded in the Phase 7 spec:
 - The MCP server accepts only localhost as the host name. The live host name must be allowed, or every call gets 421.
 - The address in `.mcp.json` and in the token commands changes.
 - If the hosting has a proxy in front of the app, uvicorn must trust its headers.
+
+Recorded in the Phase 8 spec:
+
+- Google's terms allow only the paid tier for an app that is available to users in the EEA, Switzerland or the United Kingdom, and a public URL is available there. This decision is still open. The options are that only approved accounts can use the Ask page, or the paid tier. It must be decided before this phase's spec is written.
+- The live app has its own `GEMINI_API_KEY`, as a secret of the hosting.
+- An answer can take more than 30 seconds, so a proxy in front of the app must wait that long.
+- A restart or a new deployment clears the counted questions.
 
 ### 10. Final polish
 
