@@ -41,6 +41,7 @@ RAG means that the app first searches for the right records, and the model then 
 | Nothing relevant | The model says if the records have the answer | a search by meaning always finds a closest record, so the search alone cannot know |
 | Sources | The model names the numbers of the records that it used, and the backend shows those records | the page shows only what belongs to the answer, with data from our database |
 | Limit | 50 questions per user in 24 hours, in the backend's memory | the free quota is shared by the whole app |
+| Google answers 503 | The same call is made once more, after 1 second | see "Why one more try after 503" |
 
 ## Gemini
 
@@ -94,8 +95,17 @@ On 1 January 2027, 9 invented texts were sent in 2 calls. Each call was made onc
 ### Rules for both calls
 
 - Each step of a call, such as connecting or waiting for the answer, has a time limit: 10 seconds in the embeddings call, and 20 in the answer call. So with a very slow connection, a whole call can take longer.
-- Nothing is tried twice, because that would use the quota faster.
-- Every problem becomes one error, `GeminiUnavailable`: no key, no connection, too slow, a status code other than 200, or an answer without the expected content.
+- If Google answers 503, the same call is made once more after 1 second, with the same time limits. There is never a third try.
+- No other problem is tried again: no connection, too slow, any other status code, such as 400, 401, 403, 429 or 500, and a wrong answer.
+- Every problem becomes one error, `GeminiUnavailable`: no key, no connection, too slow, a status code other than 200, or an answer without the expected content. A 503 becomes this error only if the second try fails too.
+
+### Why one more try after 503
+
+At first, nothing was tried twice, to save the quota. Then the first real question got 503 from the answer call, because the model was overloaded for a moment. The user saw only the found records, and the same question worked one minute later.
+
+- **Why it helps:** 503 means that the model is not available right now, so the same call can work a moment later. Google recommends to try again after it, and its example for the first wait is 1 second.
+- **Why only once:** the user is waiting, and the quota is small. In the worst case, a question now makes four calls instead of two.
+- **Why not after other problems:** 400, 401 and 403 would give the same result again, and 429 means that the quota is used up. After no connection or a slow answer, the user would wait much longer. A 500 or a wrong answer does not say that the problem is short.
 
 ## How one question works
 
@@ -154,7 +164,7 @@ Each search gives its best 20 records. A record gets `1 / (60 + place)` from eac
 Creating missing embeddings when the user asks is the simplest safe way. Saving a note or request does not know Gemini at all, and records of a user who never asks use no quota. Creating them in the background after each save would be faster for the first question. It would still need this way too, for every save where Gemini failed.
 
 - **Outdated:** each embedding has a fingerprint, which is a hash of the model name, the vector size and the exact text that was sent. If the fingerprint of the record is different now, the embedding is outdated. This also notices a renamed client or another model. A new status or due date changes nothing.
-- **At most 50 records and 60,000 characters** for each question, and the last changed records first. With the question, this stays under 100 requests and 30,000 tokens in a minute.
+- **At most 50 records and 60,000 characters** for each question, and the last changed records first. With the question, one call stays under 100 requests and 30,000 tokens in a minute. A second try of a full call would be over both, if Google also counts the call that got 503. The docs do not say if it does. Then the second try gets 429, and the page shows the word search, as it would without a second try.
 - **Changes at the same moment:** an embedding is saved only if its record still exists. If two questions create the same one, the second replaces the first.
 
 ### Table `embeddings`
@@ -243,7 +253,7 @@ Other codes: 401 without a valid login, and 422 for a wrong question.
 
 ### Limit
 
-- A question counts just before the first call to Gemini, also if the call then fails. A question that does not use Gemini does not count.
+- A question counts just before the first call to Gemini, also if the call then fails. It counts only once, also if a call is made again after 503. A question that does not use Gemini does not count.
 - The 51st question in 24 hours gets `limit_reached`. Refused questions do not count, so they do not make the wait longer.
 - The counts are in memory like the login limit, so a restart clears them. The backend already runs as one process.
 - If the shared quota of Google is used up first, the result is `unavailable`.
@@ -273,7 +283,7 @@ Other codes: 401 without a valid login, and 422 for a wrong question.
 
 - **Own records only:** every query starts from `own_notes` and `own_requests` in `services/ownership.py`. So a record of another freelancer never gets into the search, the saved embeddings, the text for Gemini or the answer.
 - **The key** is only in `backend/.env`. It is sent in the header `x-goog-api-key`, never in the address, because addresses get into logs.
-- **Logs:** a failed call writes only which call it was, and the status code or the type of the error. It never writes Google's text or the message of the error, because a message about a wrong header can contain the key. Questions, records and answers are never logged.
+- **Logs:** a failed call writes only which call it was, and the status code or the type of the error. A first 503 also gets a line, which says that the call is made once more. The log never writes Google's text or the message of the error, because a message about a wrong header can contain the key. Questions, records and answers are never logged.
 - **Text is data:** the rules and the data are sent separately, and the data is JSON, so a note cannot pretend to be the end of the records. The model has no tools. The worst result of a bad note is a wrong answer, or a wrong choice among the user's own 5 records.
 
 ## Parts of the code
@@ -307,6 +317,7 @@ No package is new. In `requirements.txt`, `httpx2` moves from "Tests" to "App".
 - Without Gemini, Bosnian words match mostly in the same form, and "racun" does not find "račun".
 - The word search reads "lunch/dinner" as one word, so "dinner" does not find it. The search by meaning can still find the record.
 - The answer is in the language of the question, but the page is in English.
+- If Google is slow and also answers 503, a question can take longer than the 40 seconds that the browser waits. Then the error shows in the form, and the question stays.
 
 ## Changes to other documents
 
@@ -335,9 +346,9 @@ Phase 8 is marked as in progress in `roadmap.md` together with this spec. The ot
 ## Context
 
 - Two open decisions in `tech-stack.md` are due in this phase: the exact model names, and how sources are found without Gemini. Both are answered above.
-- The user made these decisions on 1 January 2027.
+- The user made these decisions on 1 January 2027. The second try after 503 was added on 2 January 2027, as task group 9b.
 - The Phase 4 spec decided that the search uses the shared ownership query. The Phase 5 spec decided that a note as a source links to its project.
-- Sources: the Gemini pages on [embeddings](https://aistudio.google.com/docs/embeddings), [models](https://aistudio.google.com/docs/models), [pricing](https://aistudio.google.com/docs/pricing), [rate limits](https://aistudio.google.com/docs/rate-limits), [deprecations](https://aistudio.google.com/docs/deprecations), the [Interactions API](https://aistudio.google.com/docs/interactions-overview) and the [terms](https://aistudio.google.com/docs/terms). These are the official pages. Google moved them, so the old addresses on `ai.google.dev` lead to them.
+- Sources: the Gemini pages on [embeddings](https://aistudio.google.com/docs/embeddings), [models](https://aistudio.google.com/docs/models), [pricing](https://aistudio.google.com/docs/pricing), [rate limits](https://aistudio.google.com/docs/rate-limits), [deprecations](https://aistudio.google.com/docs/deprecations), [trying again](https://aistudio.google.com/docs/troubleshooting), the [Interactions API](https://aistudio.google.com/docs/interactions-overview) and the [terms](https://aistudio.google.com/docs/terms). These are the official pages. Google moved them, so the old addresses on `ai.google.dev` lead to them.
 - "Request" means a change request from a client. In the tables about Google's limits, it means a call to Gemini.
 
 ## Open questions

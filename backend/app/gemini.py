@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from math import isfinite
+from time import sleep
 from typing import Any
 
 import httpx2
@@ -19,6 +20,7 @@ ADDRESS = "https://generativelanguage.googleapis.com/v1beta"
 VECTOR_SIZE = 768
 EMBEDDING_SECONDS = 10
 ANSWER_SECONDS = 20
+SECONDS_BEFORE_SECOND_TRY = 1
 
 # Only visible ASCII characters. A header with another character, such as a line break,
 # is refused by httpx2 with an error and a log line that repeat the whole key.
@@ -162,18 +164,25 @@ def has_usable_key() -> bool:
 
 
 def call_gemini[T](name: str, path: str, body: dict, seconds: int, read: Callable[[Any], T]) -> T:
-    """Make one call, and return what `read` finds in the answer. A failed call is not repeated."""
+    """Return what `read` finds in the answer. Only a call that gets 503 is made once more."""
     if not has_usable_key():
         logger.warning("Gemini %s call not made: no usable key", name)
         raise GeminiUnavailable
 
-    try:
-        response = httpx2.post(
+    def send() -> httpx2.Response:
+        return httpx2.post(
             f"{ADDRESS}/{path}",
             headers={"x-goog-api-key": settings.gemini_api_key.get_secret_value()},
             json=body,
             timeout=seconds,
         )
+
+    try:
+        response = send()
+        if response.status_code == 503:  # the model is overloaded, often only for a moment
+            logger.warning("Gemini %s call got 503, trying once more", name)
+            sleep(SECONDS_BEFORE_SECOND_TRY)
+            response = send()
         if response.status_code == 200:
             return read(response.json())
         problem = response.status_code

@@ -52,7 +52,7 @@ This part works without Gemini, so it comes first.
    - the exact address, header and body, and one vector for each text in the same order
    - the app starts without the three settings, and another model name is used
    - each of these gives `GeminiUnavailable`: no key, no connection, too slow, the codes 400, 401, 403, 429, 500 and 503, an answer that is not JSON, and a wrong number or size of vectors
-   - a failed call is not repeated
+   - a failed call is not repeated. Group 9b changes this for 503.
    - the key is never in a log, an error or the printed settings, also if the key has a line break
 4. **Real check:** the user puts the key in `backend/.env`. Then Claude runs a small script outside the repo, with invented texts, that prints only numbers:
    - 5 short texts in one call give 5 vectors with 768 numbers
@@ -139,6 +139,22 @@ If a result is different from the spec, the work stops and the user decides.
    - a failed call counts, and a question without a call does not
    - many questions at the same moment never pass the limit
    - old counts are removed from the memory
+
+## 9b. One more try after 503
+
+Added on 2 January 2027, after the first real question got 503. The reason is in `requirements.md`, under "Why one more try after 503".
+
+1. Change `requirements.md`, this plan and `tech-stack.md`. The code starts after the user approves them.
+2. In `call_gemini`, make the same call once more, 1 second after a 503. So it works for both calls.
+3. In `conftest.py`, replace the wait for all tests, so no test waits for a real second.
+4. Add or change tests, each for both calls:
+   - 503 and then a good answer: the result is normal, the second call is exactly the same as the first, and the wait between them was 1 second
+   - 503 twice gives `GeminiUnavailable`, with two calls and never a third
+   - 503 and then another problem gives `GeminiUnavailable`, also with two calls
+   - every other failure from groups 3 and 7 still makes only one call and never waits
+   - the log has one line for each failed try, without the key or a text
+5. Add a test that a question with a second try in both calls counts once toward the 50.
+6. Some older tests use one 503 only as an example of a failed call. They use 500 instead.
 
 ## 10. Ask page
 

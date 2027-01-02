@@ -230,7 +230,7 @@ def matching(session, shop):
 
 
 def test_embeddings_call_fails(me, session, gemini, matching):
-    gemini.answers = [httpx2.Response(503)]
+    gemini.answers = [httpx2.Response(500)]
 
     assert_result(ask(me), "unavailable", matching)
 
@@ -249,7 +249,7 @@ def test_without_a_key_there_is_only_the_word_search_and_no_call(
 
 
 def test_word_search_without_a_match_gives_an_empty_list(me, gemini, three):
-    gemini.answers = [httpx2.Response(503)]
+    gemini.answers = [httpx2.Response(500)]
 
     assert_result(ask(me), "unavailable", [])
 
@@ -261,7 +261,7 @@ def test_answer_call_fails(me, session, gemini, shop):
         new_note(project=shop, content="Delivery is free. Place 2"),
         new_note(project=shop, content="The menu. Place 3"),
     )
-    gemini.answers = [by_place, httpx2.Response(503)]
+    gemini.answers = [by_place, httpx2.Response(500)]
 
     response = ask(me)
 
@@ -335,8 +335,8 @@ def test_question_records_and_answer_are_not_logged(me, gemini, three, caplog):
     caplog.set_level(logging.INFO)
 
     for answers in [
-        [httpx2.Response(503)],
-        [by_place, httpx2.Response(503)],
+        [httpx2.Response(500)],
+        [by_place, httpx2.Response(500)],
         [by_place, answer(answer=ANSWER_TEXT)],
     ]:
         gemini.answers = answers
@@ -394,7 +394,7 @@ def clock(monkeypatch):
 
 
 def fail(_):
-    return httpx2.Response(503)
+    return httpx2.Response(500)
 
 
 def ask_while_gemini_fails(me, gemini, times=1):
@@ -462,6 +462,20 @@ def test_question_counts_once_and_before_its_first_call(me, freelancer, gemini, 
 
     assert counted == [1, 2, 2, 3, 3]
     assert len(question_limit.questions[freelancer.id]) == 3
+
+
+def test_second_tries_after_503_are_still_one_question(me, freelancer, gemini, three):
+    gemini.answers = [
+        httpx2.Response(503),
+        by_place,
+        httpx2.Response(503),
+        answer(answer=ANSWER_TEXT, used=[1]),
+    ]
+
+    assert_result(ask(me), "answered", [three[0]], ANSWER_TEXT)
+
+    assert len(gemini.calls) == 4
+    assert len(question_limit.questions[freelancer.id]) == 1
 
 
 @pytest.mark.parametrize("used", [0, 50])
@@ -535,8 +549,8 @@ def test_only_own_records_even_if_another_freelancers_match_better(
         "answered": [by_place, answer(used=[1, 2, 3, 4, 5])],
         "no key": [],
         "limit reached": [],
-        "embeddings fail": [httpx2.Response(503)],
-        "answer fails": [by_place, httpx2.Response(503)],
+        "embeddings fail": [httpx2.Response(500)],
+        "answer fails": [by_place, httpx2.Response(500)],
     }[case]
     if case == "no key":
         monkeypatch.setattr(settings, "gemini_api_key", SecretStr(""))
@@ -556,7 +570,7 @@ def test_only_own_records_even_if_another_freelancers_match_better(
     assert saved == ({(own[0]["id"], None), (None, own[1]["id"])} if has_embeddings else set())
 
     # The other freelancer gets their own records for the same question.
-    gemini.answers = [] if case == "no key" else [httpx2.Response(503)]
+    gemini.answers = [] if case == "no key" else [httpx2.Response(500)]
     assert ask(they).json()["records"] == others
 
 
@@ -607,7 +621,7 @@ def test_note_and_request_can_be_saved_while_gemini_fails(saved, gemini, failing
             ("PATCH", f"/api/requests/{request.id}", {"title": "Changed title"}),
         ]:
             codes.append(me.request(method, path, json=body).status_code)
-        return httpx2.Response(503)
+        return httpx2.Response(500)
 
     gemini.answers = [save_and_fail] if failing == "embeddings" else [by_place, save_and_fail]
     calls = len(gemini.answers)

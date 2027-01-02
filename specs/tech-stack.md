@@ -139,7 +139,7 @@ Planned folders: `backend/`, `frontend/`, `automations/`, `infra/`, `specs/` and
 
 - The Gemini API free tier provides both answers and embeddings, with one API key in a backend environment variable, `GEMINI_API_KEY`. The app starts without it.
 - The models are `gemini-embedding-2`, with 768 numbers in each vector, and `gemini-3.5-flash-lite`. Their names are configurable through environment variables.
-- The backend calls Gemini over plain HTTP with `httpx2`, without the official SDK, and only in `gemini.py`. Answers use the Interactions API with `store: false`. A failed call is not repeated.
+- The backend calls Gemini over plain HTTP with `httpx2`, without the official SDK, and only in `gemini.py`. Answers use the Interactions API with `store: false`. If Google answers 503, the same call is made once more after 1 second. No other failed call is repeated.
 - Search covers only the logged-in user's notes and requests. One record is one chunk.
 - The search is hybrid: by words with PostgreSQL full-text search and its `english` setting, and by meaning with embeddings. Reciprocal Rank Fusion merges both, and the best 5 records are used.
 - Embeddings are stored in our own PostgreSQL, in the table `embeddings` with a plain array column. Similarity is computed in Python.

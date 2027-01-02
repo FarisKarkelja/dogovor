@@ -295,7 +295,7 @@ def test_nothing_is_saved_if_the_call_fails(session, freelancer, gemini, shop):
     before = all_rows(session)
 
     with pytest.raises(GeminiUnavailable):
-        ask(session, freelancer, gemini, httpx2.Response(503))
+        ask(session, freelancer, gemini, httpx2.Response(500))
 
     assert len(sent_texts(gemini.calls[-1])) == 3
     assert all_rows(session) == before

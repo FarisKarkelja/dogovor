@@ -12,6 +12,7 @@ class FakeGemini:
         self.answers = []
         self.calls = []  # every request that the app sent
         self.unexpected = []  # the host of every call without a prepared answer
+        self.waits = []  # the seconds of every wait before a second try
 
     def receive(self, request: httpx2.Request) -> httpx2.Response:
         self.calls.append(request)

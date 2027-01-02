@@ -75,6 +75,7 @@ def gemini(monkeypatch):
         return fake.receive(request)
 
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", handle_request)
+    monkeypatch.setattr("app.gemini.sleep", fake.waits.append)  # so no test really waits
     yield fake
     # The error of the call is not enough, because the app could catch it.
     assert fake.unexpected == []

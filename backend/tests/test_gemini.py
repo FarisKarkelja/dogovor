@@ -94,7 +94,11 @@ def assert_nothing_private(text):
     assert [private for private in PRIVATE if private in text] == []
 
 
-def assert_unavailable(caplog, name, problem):
+def log_lines(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == "app.gemini"]
+
+
+def assert_unavailable(caplog, name, *problems):
     """The call gives GeminiUnavailable, and the key and the texts are nowhere."""
     caplog.set_level(logging.DEBUG)
 
@@ -103,8 +107,7 @@ def assert_unavailable(caplog, name, problem):
 
     error = caught.value
     assert (error.args, error.__cause__, error.__context__) == ((), None, None)
-    messages = [r.getMessage() for r in caplog.records if r.name == "app.gemini"]
-    assert messages == [f"Gemini {name} call {problem}"]
+    assert log_lines(caplog) == [f"Gemini {name} call {problem}" for problem in problems]
     assert_nothing_private(caplog.text)
     # The longest form of a traceback, with the local variables of every function in gemini.py.
     steps = error.__traceback__.tb_next.tb_next
@@ -112,6 +115,11 @@ def assert_unavailable(caplog, name, problem):
     assert f"in {CALLS[name][0].__name__}" in traceback
     assert "in call_gemini" in traceback
     assert KEY not in traceback
+
+
+def assert_one_failed_call(gemini, caplog, name, problem):
+    assert_unavailable(caplog, name, f"failed: {problem}")
+    assert (len(gemini.calls), gemini.waits) == (1, [])  # not tried again
 
 
 # The rules of both calls
@@ -170,21 +178,68 @@ def test_missing_or_unusable_key_makes_no_call(gemini, monkeypatch, caplog, name
 def test_no_connection_or_a_slow_answer(gemini, caplog, name, error):
     gemini.answers = [error(LEAK)]
 
-    assert_unavailable(caplog, name, f"failed: {error.__name__}")
-
-    assert len(gemini.calls) == 1  # not repeated
+    assert_one_failed_call(gemini, caplog, name, error.__name__)
 
 
-@pytest.mark.parametrize("code", [302, 400, 401, 403, 429, 500, 503])
-def test_every_code_except_200_is_a_failed_call(gemini, caplog, name, code):
-    # The rest of the answer is right, so only the code can make the call fail.
+def with_code(code, name):
+    """An answer where everything except the code is right, so only the code can make it fail."""
     content = good_answer(name).json() | {"error": {"message": LEAK}}
     headers = {"location": "https://other.example", "retry-after": "0"}
-    gemini.answers = [httpx2.Response(code, json=content, headers=headers)]
+    return httpx2.Response(code, json=content, headers=headers)
 
-    assert_unavailable(caplog, name, f"failed: {code}")
 
-    assert len(gemini.calls) == 1  # not repeated, and no redirect with the key
+@pytest.mark.parametrize("code", [302, 400, 401, 403, 429, 500])
+def test_every_code_except_200_and_503_is_a_failed_call(gemini, caplog, name, code):
+    gemini.answers = [with_code(code, name)]
+
+    assert_one_failed_call(gemini, caplog, name, code)  # so also no redirect with the key
+
+
+AFTER_503 = "got 503, trying once more"
+
+
+def test_after_503_the_same_call_is_made_once_more(gemini, caplog, name):
+    caplog.set_level(logging.DEBUG)
+    waits = []  # all waits until each call
+
+    def look(response):
+        def receive(_):
+            waits.append(list(gemini.waits))
+            return response
+
+        return receive
+
+    gemini.answers = [good_answer(name), look(with_code(503, name)), look(good_answer(name))]
+
+    normal = make_call(name)
+    assert make_call(name) == normal
+
+    assert waits == [[], [1]]  # one second, between the two tries
+    _, first, second = [
+        (call.method, call.url, call.headers, call.content, call.extensions["timeout"])
+        for call in gemini.calls
+    ]
+    assert first == second
+    assert log_lines(caplog) == [f"Gemini {name} call {AFTER_503}"]
+    assert_nothing_private(caplog.text)
+
+
+@pytest.mark.parametrize(
+    ("second_answer", "problem"),
+    [
+        pytest.param(lambda name: with_code(503, name), 503, id="503 again"),
+        pytest.param(lambda name: with_code(429, name), 429, id="429"),
+        pytest.param(lambda _: httpx2.ConnectError(LEAK), "ConnectError", id="no connection"),
+        pytest.param(lambda _: httpx2.ReadTimeout(LEAK), "ReadTimeout", id="too slow"),
+        pytest.param(lambda _: httpx2.Response(200, text=LEAK), "JSONDecodeError", id="not JSON"),
+    ],
+)
+def test_there_is_never_a_third_try(gemini, caplog, name, second_answer, problem):
+    gemini.answers = [with_code(503, name), second_answer(name)]
+
+    assert_unavailable(caplog, name, AFTER_503, f"failed: {problem}")
+
+    assert (len(gemini.calls), gemini.waits) == (2, [1])
 
 
 @pytest.mark.parametrize(
@@ -202,9 +257,7 @@ def test_every_code_except_200_is_a_failed_call(gemini, caplog, name, code):
 def test_unexpected_content(gemini, caplog, name, content, problem):
     gemini.answers = [httpx2.Response(200, content=content)]
 
-    assert_unavailable(caplog, name, f"failed: {problem}")
-
-    assert len(gemini.calls) == 1  # not repeated
+    assert_one_failed_call(gemini, caplog, name, problem)
 
 
 def test_unexpected_call_is_noticed(gemini, name):
@@ -269,7 +322,7 @@ WRONG_SIZE = "wrong number or size of vectors"
 def test_wrong_vectors(gemini, caplog, content, problem):
     gemini.answers = [httpx2.Response(200, json=content)]
 
-    assert_unavailable(caplog, "embeddings", f"failed: {problem}")
+    assert_one_failed_call(gemini, caplog, "embeddings", problem)
 
 
 @pytest.mark.parametrize(
@@ -286,7 +339,7 @@ def test_number_that_cannot_be_saved(gemini, caplog, number, problem):
     content = embeddings(vector(1)).text.replace("1", number, 1)
     gemini.answers = [httpx2.Response(200, content=content)]
 
-    assert_unavailable(caplog, "embeddings", f"failed: {problem}")
+    assert_one_failed_call(gemini, caplog, "embeddings", problem)
 
 
 def test_vector_has_the_precision_of_the_database(gemini):
@@ -486,9 +539,7 @@ WRONG_TYPE = "wrong type of a field"
 def test_wrong_text_from_the_model(gemini, caplog, text, problem):
     gemini.answers = [interaction(text)]
 
-    assert_unavailable(caplog, "answer", f"failed: {problem}")
-
-    assert len(gemini.calls) == 1  # not repeated
+    assert_one_failed_call(gemini, caplog, "answer", problem)
 
 
 @pytest.mark.parametrize(
@@ -508,7 +559,7 @@ def test_answer_that_is_not_completed_is_never_used(gemini, caplog, status):
     # The text is whole, so only the status can make the call fail.
     gemini.answers = [interaction(WHOLE, status=status)]
 
-    assert_unavailable(caplog, "answer", "failed: not completed")
+    assert_one_failed_call(gemini, caplog, "answer", "not completed")
 
 
 THOUGHT = {"type": "thought", "summary": [{"type": "text", "text": WHOLE}]}
@@ -530,7 +581,7 @@ def test_completed_without_a_text_from_the_model(gemini, caplog, steps):
     """For example, if Google blocked the answer."""
     gemini.answers = [interaction("", steps=steps)]
 
-    assert_unavailable(caplog, "answer", "failed: JSONDecodeError")
+    assert_one_failed_call(gemini, caplog, "answer", "JSONDecodeError")
 
 
 def test_text_in_several_parts_is_joined(gemini):
