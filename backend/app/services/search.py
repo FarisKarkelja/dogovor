@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from math import hypot, sumprod
 
 from sqlalchemy import Cast, ColumnElement, Label, Text, cast, func, literal, null, union_all
 from sqlalchemy.dialects.postgresql import TSQUERY
@@ -10,6 +11,10 @@ from sqlalchemy.orm import Session
 from app.models import Client, Embedding, Note, Project, Request, User
 from app.services.ownership import own_notes, own_requests
 from app.services.requests import id_and_name
+
+# How many records count from each search, and how many are left after merging.
+BEST_OF_EACH = 20
+BEST_OF_BOTH = 5
 
 
 @dataclass(frozen=True)
@@ -86,3 +91,42 @@ def by_words(records: list[Record]) -> list[Record]:
     matching = [record for record in records if record.word_score > 0]
     # The type and id give records with the same score a fixed order.
     return sorted(matching, key=lambda record: (-record.word_score, record.type, record.id))
+
+
+def by_meaning(records: list[Record], question_vector: list[float]) -> list[Record]:
+    """Only the records with a vector, the closest to the question first.
+
+    The records must come from update_embeddings, which removes every outdated vector.
+    """
+    embedded = [record for record in records if record.vector is not None]
+    return sorted(
+        embedded,
+        key=lambda record: (-similarity(question_vector, record.vector), record.type, record.id),
+    )
+
+
+def similarity(first: list[float], second: list[float]) -> float:
+    """The cosine similarity, from 1 for the same direction to -1 for the opposite one."""
+    lengths = hypot(*first) * hypot(*second)
+    # A vector with only zeros has no direction, so it is similar to nothing.
+    return sumprod(first, second) / lengths if lengths else 0.0
+
+
+def merge(meaning: list[Record], words: list[Record]) -> list[Record]:
+    """The best 5 records of both orders together, the best first."""
+    records = {(record.type, record.id): record for record in [*meaning, *words]}
+    scores = merged_scores(meaning, words)
+    # Sorting keeps the order of equal scores, and the scores begin with the order by meaning.
+    # So with equal scores, the better place by meaning decides.
+    best = sorted(scores, key=scores.get, reverse=True)[:BEST_OF_BOTH]
+    return [records[key] for key in best]
+
+
+def merged_scores(meaning: list[Record], words: list[Record]) -> dict[tuple[str, int], float]:
+    """The score of Reciprocal Rank Fusion, by the type and id of each record."""
+    scores = {}
+    for order in [meaning, words]:
+        for place, record in enumerate(order[:BEST_OF_EACH], start=1):
+            key = (record.type, record.id)
+            scores[key] = scores.get(key, 0) + 1 / (60 + place)
+    return scores

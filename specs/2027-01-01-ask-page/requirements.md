@@ -135,6 +135,7 @@ The search by meaning covers other word forms and questions in another language 
 
 - Gemini turns a text into 768 numbers. Texts with a similar meaning have similar numbers, and cosine similarity measures this.
 - Python calculates it for all records of the user. In a test, 1,000 records took 25 ms.
+- With equal similarity, notes come before requests, then the lowest id.
 - Only current embeddings are used. A record whose embedding is missing can still be found by words.
 
 Google asks for these forms:

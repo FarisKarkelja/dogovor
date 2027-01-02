@@ -1,11 +1,21 @@
 """Tests for the search of the Ask page. They call the service directly, without a route."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
 
 from app.models import Note
-from app.services.search import Record, by_words, own_records
+from app.services.embeddings import fingerprint, without_outdated_vector
+from app.services.search import (
+    Record,
+    by_meaning,
+    by_words,
+    merge,
+    merged_scores,
+    own_records,
+    similarity,
+)
 from records import new_client, new_embedding, new_note, new_project, new_request
 from test_requests import sent_queries
 
@@ -209,3 +219,141 @@ def test_equal_scores_always_give_the_same_order():
     ]
 
     assert by_words(records) == by_words(records[::-1]) == records
+
+
+# The tests below need no database. The vectors have two numbers instead of 768.
+
+
+def record(record_id, record_type="note", vector=None, word_score=0):
+    return Record(
+        type=record_type,
+        id=record_id,
+        title=None,
+        text="Delivery is free.",
+        project={"id": 1, "name": "Online shop"},
+        client={"id": 1, "name": "Nina"},
+        company=None,
+        changed_at=datetime(2026, 5, 1, tzinfo=UTC),
+        word_score=word_score,
+        fingerprint=None,
+        vector=vector,
+    )
+
+
+def notes(*ids):
+    return [record(record_id) for record_id in ids]
+
+
+def ids(records):
+    return [record.id for record in records]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        ([1, 0], [2, 0], 1),  # the same direction, and the length does not matter
+        ([1, 0], [4, 3], 0.8),  # 4 / (1 * 5)
+        ([3, 4], [4, 3], 0.96),  # (12 + 12) / (5 * 5)
+        ([1, 0], [0, 7], 0),  # a right angle
+        ([1, 0], [-3, 0], -1),  # the opposite direction
+    ],
+)
+def test_cosine_similarity(first, second, expected):
+    assert similarity(first, second) == pytest.approx(expected)
+    assert similarity(second, first) == pytest.approx(expected)
+
+
+def test_by_meaning_puts_the_most_similar_record_first():
+    records = [
+        record(1, vector=[-1, 0]),  # -1
+        record(2, vector=[30, 40]),  # 0.6, although it has the longest vector
+        record(3, vector=[2, 0]),  # 1
+        record(4, vector=[0, 5]),  # 0
+        record(5, vector=[4, 3]),  # 0.8
+        record(6, vector=None),  # not in the list
+    ]
+
+    assert ids(by_meaning(records, [1, 0])) == [3, 5, 2, 4, 1]
+
+
+def test_vector_with_only_zeros_is_similar_to_nothing():
+    assert similarity([0, 0], [1, 0]) == similarity([1, 0], [0, 0]) == 0
+    assert similarity([0, 0], [0, 0]) == 0
+
+    records = [record(1, vector=[-1, 0]), record(2, vector=[0, 0]), record(3, vector=[1, 0])]
+    assert ids(by_meaning(records, [1, 0])) == [3, 2, 1]
+    assert ids(by_meaning(records, [0, 0])) == [1, 2, 3]
+
+
+def test_equal_similarity_always_gives_the_same_order():
+    records = [
+        record(record_id, record_type, vector=[4, 3])
+        for record_type in ["note", "request"]
+        for record_id in [1, 2]
+    ]
+
+    assert by_meaning(records, [1, 0]) == by_meaning(records[::-1], [1, 0]) == records
+
+
+def test_merged_score_adds_one_part_from_each_list():
+    # The note and the request have the same id, but they are two records.
+    note, request, other = record(1), record(1, "request"), record(2)
+
+    assert merged_scores([note, request], [other, note]) == {
+        ("note", 1): 1 / 61 + 1 / 62,
+        ("request", 1): 1 / 62,
+        ("note", 2): 1 / 61,
+    }
+
+
+def test_record_that_is_good_in_both_lists_wins_over_the_first_of_one_list():
+    meaning = notes(1, 2, 3)
+    words = notes(4, 5, 3)
+
+    # Note 3 has 2/63 = 0.032. Notes 1 and 4 have 1/61 = 0.016, and notes 2 and 5 have 1/62.
+    assert ids(merge(meaning, words)) == [3, 1, 4, 2, 5]
+
+
+def test_with_equal_scores_the_better_place_by_meaning_decides():
+    # Both have 1/61 + 1/62. The lower id and the order by words would put note 1 first.
+    assert ids(merge(notes(2, 1), notes(1, 2))) == [2, 1]
+    # Each has 1/61, and note 1 has no place by meaning.
+    assert ids(merge(notes(2), notes(1))) == [2, 1]
+
+
+def test_only_the_best_20_of_each_list_count():
+    meaning = notes(*range(1, 20))
+    words = notes(*range(101, 120))
+    twentieth, last = notes(200, 300)
+
+    # In place 20 of both lists, a note has 2/80 = 0.025, more than 1/61 = 0.016.
+    # In place 21 it would have 2/81 = 0.0247, so without the limit it would be second.
+    best = merge([*meaning, twentieth, last], [*words, twentieth, last])
+
+    assert ids(best) == [200, 1, 101, 2, 102]
+
+
+def test_fewer_than_5_records():
+    assert merge([], []) == []
+    assert ids(merge(notes(1, 2), notes(2, 3))) == [2, 1, 3]  # each record only once
+
+
+def test_one_empty_list_keeps_the_order_of_the_other():
+    six = notes(6, 5, 4, 3, 2, 1)
+
+    assert ids(merge(six, [])) == [6, 5, 4, 3, 2]  # no match by words
+    assert ids(merge([], six)) == [6, 5, 4, 3, 2]  # no embeddings
+
+
+def test_outdated_embedding_is_not_used_but_the_record_is_found_by_words():
+    current = record(1, vector=[0, 1])
+    current = replace(current, fingerprint=fingerprint(current))
+    # The same direction as the question, so it would be the first one by meaning.
+    outdated = replace(record(2, vector=[1, 0], word_score=0.1), fingerprint="a" * 64)
+
+    records = [without_outdated_vector(each) for each in [current, outdated]]
+    meaning, words = by_meaning(records, [1, 0]), by_words(records)
+
+    assert ids(meaning) == [1]
+    assert ids(words) == [2]
+    assert ids(merge(meaning, words)) == [1, 2]
