@@ -1,7 +1,7 @@
 """Tests for the search of the Ask page. They call the service directly, without a route."""
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -48,8 +48,17 @@ def found(session, user, question):
 
 def test_every_record_has_exactly_its_own_values(session, freelancer, website):
     website.client.company = "Blue Fig Bistro"
-    note = new_note(project=website, updated_at=datetime(2026, 5, 1, tzinfo=UTC))
-    request = new_request(project=website, updated_at=datetime(2026, 5, 2, tzinfo=UTC))
+    note = new_note(
+        project=website,
+        agreed_on=date(2026, 4, 30),
+        updated_at=datetime(2026, 5, 1, tzinfo=UTC),
+    )
+    request = new_request(
+        project=website,
+        status="in_progress",
+        due_date=date(2026, 6, 15),
+        updated_at=datetime(2026, 5, 2, tzinfo=UTC),
+    )
     save(session, note, request, new_embedding(note=note, fingerprint="a" * 64, vector=[0.5, -2.0]))
     same = {
         "project": {"id": website.id, "name": website.name},
@@ -57,8 +66,22 @@ def test_every_record_has_exactly_its_own_values(session, freelancer, website):
         "company": "Blue Fig Bistro",
         "word_score": 0,
     }
-    of_note = {"changed_at": note.updated_at, "fingerprint": "a" * 64, "vector": [0.5, -2.0]}
-    of_request = {"changed_at": request.updated_at, "fingerprint": None, "vector": None}
+    of_note = {
+        "agreed_on": date(2026, 4, 30),
+        "status": None,
+        "due_date": None,
+        "changed_at": note.updated_at,
+        "fingerprint": "a" * 64,
+        "vector": [0.5, -2.0],
+    }
+    of_request = {
+        "agreed_on": None,
+        "status": "in_progress",
+        "due_date": date(2026, 6, 15),
+        "changed_at": request.updated_at,
+        "fingerprint": None,
+        "vector": None,
+    }
 
     records = own_records(session, freelancer, "zebra")
 
@@ -211,9 +234,8 @@ def test_only_own_records_even_if_another_freelancers_match_better(
 
 
 def test_equal_scores_always_give_the_same_order():
-    same = {"company": None, "changed_at": None, "fingerprint": None, "vector": None}
     records = [
-        Record(record_type, record_id, None, "Delivery", {}, {}, **same, word_score=0.1)
+        record(record_id, record_type, word_score=0.1)
         for record_type in ["note", "request"]
         for record_id in [1, 2]
     ]
@@ -233,6 +255,9 @@ def record(record_id, record_type="note", vector=None, word_score=0):
         project={"id": 1, "name": "Online shop"},
         client={"id": 1, "name": "Nina"},
         company=None,
+        agreed_on=None,
+        status=None,
+        due_date=None,
         changed_at=datetime(2026, 5, 1, tzinfo=UTC),
         word_score=word_score,
         fingerprint=None,

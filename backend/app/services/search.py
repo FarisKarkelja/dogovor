@@ -1,7 +1,7 @@
 """The search of the Ask page, in a freelancer's own notes and requests."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from math import hypot, sumprod
 
 from sqlalchemy import Cast, ColumnElement, Label, Text, cast, func, literal, null, union_all
@@ -28,6 +28,9 @@ class Record:
     project: dict  # id and name
     client: dict  # id and name
     company: str | None  # of the client
+    agreed_on: date | None  # None for a request
+    status: str | None  # None for a note
+    due_date: date | None  # None for a note, or for a request without one
     changed_at: datetime
     word_score: float  # 0 if the record has no important word of the question
     # The saved embedding, which can be outdated. None without one.
@@ -40,13 +43,21 @@ def own_records(session: Session, user: User, question: str) -> list[Record]:
     notes = (
         own_notes(user)
         .outerjoin(Embedding, Embedding.note_id == Note.id)
-        .with_only_columns(*record_columns("note", Note, null(), Note.content, question))
+        .with_only_columns(
+            *record_columns("note", Note, null(), Note.content, question),
+            Note.agreed_on,
+            null().label("status"),
+            null().label("due_date"),
+        )
     )
     requests = (
         own_requests(user)
         .outerjoin(Embedding, Embedding.request_id == Request.id)
         .with_only_columns(
-            *record_columns("request", Request, Request.title, Request.description, question)
+            *record_columns("request", Request, Request.title, Request.description, question),
+            null().label("agreed_on"),
+            Request.status,
+            Request.due_date,
         )
     )
     return [Record(**row._mapping) for row in session.execute(union_all(notes, requests))]
@@ -59,7 +70,7 @@ def record_columns(
     text: ColumnElement,
     question: str,
 ) -> list[Label]:
-    """The fields of Record, so notes and requests fit in one query."""
+    """The fields that notes and requests share, so both fit in one query."""
     # concat_ws leaves out what is null: the title of a note, or a missing company.
     searched = func.concat_ws(" ", title, text, Project.name, Client.name, Client.company)
     score = func.ts_rank(func.to_tsvector("english", searched), any_word_of(question))

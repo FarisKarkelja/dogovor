@@ -33,3 +33,24 @@ def sent_texts(request: httpx2.Request) -> list[str]:
     """The texts of a call for embeddings."""
     entries = json.loads(request.content)["requests"]
     return [entry["content"]["parts"][0]["text"] for entry in entries]
+
+
+def interaction(text: str, **values) -> httpx2.Response:
+    """The answer of Gemini with this text from the model, after a step with its thoughts."""
+    steps = [
+        {"type": "thought", "signature": "aW52ZW50ZWQ="},
+        {"type": "model_output", "content": [{"type": "text", "text": text}]},
+    ]
+    defaults = {"object": "interaction", "status": "completed", "steps": steps}
+    return httpx2.Response(200, json=defaults | values)
+
+
+def answer(**values) -> httpx2.Response:
+    """The answer of Gemini with these fields in the JSON that the model writes."""
+    defaults = {"found": True, "answer": "Delivery costs 5 euros.", "used": [1]}
+    return interaction(json.dumps(defaults | values))
+
+
+def sent_data(request: httpx2.Request) -> dict:
+    """The question, the date and the records of a call for an answer."""
+    return json.loads(json.loads(request.content)["input"])
