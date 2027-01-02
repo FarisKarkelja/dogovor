@@ -49,7 +49,7 @@ Run these in PowerShell, in the folder shown. The first-time setup, including th
 | Run the backend | `backend/` | `.\.venv\Scripts\python run.py` |
 | Create or update the tables | `backend/` | `.\.venv\Scripts\python -m alembic upgrade head` |
 | Go back one migration | `backend/` | `.\.venv\Scripts\python -m alembic downgrade -1` |
-| Create a migration, with the next number | `backend/` | `.\.venv\Scripts\python -m alembic revision --autogenerate --rev-id 0003 -m "short description"` |
+| Create a migration, with the next number | `backend/` | `.\.venv\Scripts\python -m alembic revision --autogenerate --rev-id 0004 -m "short description"` |
 | Add or reset the demo data | `backend/` | `.\.venv\Scripts\python seed.py` |
 | Run all tests | `backend/` | `.\.venv\Scripts\python -m pytest` |
 | Run a single test | `backend/` | `.\.venv\Scripts\python -m pytest tests/test_health.py::test_health_when_database_answers` |
@@ -63,7 +63,7 @@ The migration and seed commands use the development database. A downgrade delete
 
 The code is a FastAPI backend (`backend/`) and a React frontend (`frontend/`) over one PostgreSQL database.
 
-- **Data model:** a freelancer (`users`) has clients and tags, a client has projects, and a project has requests and notes. Requests and tags are many-to-many through `request_tags`.
+- **Data model:** a freelancer (`users`) has clients and tags, a client has projects, and a project has requests and notes. Requests and tags are many-to-many through `request_tags`. Each note or request can have one row in `embeddings`.
 - **Three layers in `backend/app`:**
   - `routers/`: addresses and status codes, no rules or queries
   - `schemas/`: input and answer models, no database
@@ -88,6 +88,28 @@ To add a tool:
 4. Take the user only from `user_session()`, never from an argument. Put `tool_errors()` around it if the service can raise `NotFound`.
 5. Mark a tool that only reads with `READ_ONLY`, and one that only adds with `ONLY_ADDS`. Keep its docstring short and exact, because the agent chooses a tool by it.
 6. Add its entries in `test_mcp_tools.py`: always in `TOOLS`, in `READ_ONLY` if it only reads, in `WITH_ID` if it takes the id of a record, and its wrong arguments in `BAD_VALUES`. These entries decide which ownership tests it gets.
+
+### The Ask page
+
+The page sends a question to `POST /api/ask`, and Google Gemini writes the answer. The design is in `specs/2027-01-01-ask-page/requirements.md`. Besides its router and schema, it has these files in `backend/app`:
+
+- `gemini.py`: the two calls to Gemini, one for embeddings and one for the answer. Only this file calls Google.
+- `question_limit.py`: counts the questions in memory, at most 50 per user in 24 hours
+- `services/ask.py`: the steps of one question, and choosing the sources
+- `services/search.py`: the search by words and by meaning, and merging both
+- `services/embeddings.py`: finds the missing and outdated embeddings, and saves new ones
+
+Its tests are `test_ask.py`, `test_gemini.py`, `test_search.py` and `test_embeddings.py`.
+
+To change it:
+
+1. Every problem with Gemini becomes `GeminiUnavailable`, and the page then shows matching records. Saving a note or request never uses Gemini.
+2. Only a call that gets 503 is made once more, after 1 second. No other failed call is repeated, and there is never a third try.
+3. A log line has only the name of the call and the status code, the type of the error or our own short text. Never log Google's text, the message of an error, a question, a record or an answer.
+4. A change of `record_text()`, `VECTOR_SIZE` or the embedding model makes every embedding outdated. The next questions create them again, at most 50 records each time, and this uses the free quota.
+5. Both searches use the same fields of a record. So change `record_text()` in `services/embeddings.py` and `record_columns()` in `services/search.py` together.
+6. The model chooses sources only by number. `choose_sources()` ignores every number that was not sent.
+7. Tests never call Gemini. The fixture `gemini` in `conftest.py` replaces the network, and a test puts the answers that it needs in `gemini.answers`, with the helpers in `fake_gemini.py`. A call without a prepared answer makes the test fail.
 
 ### Folder `automations/`
 
@@ -140,14 +162,15 @@ Use these instead of writing new ones. `EditProjectPage.jsx` and `ProjectForm.js
 - A request and its tags must belong to the same freelancer. The database does not check this, so the backend must.
 - Overdue is calculated from the due date and status. Never store it or add it as a status. The rule exists twice, in `backend/app/services/requests.py` and in the query of the weekly email, so change both together.
 - Change the schema only through Alembic migrations, each with a working downgrade.
-- Tests use the separate PostgreSQL test database, never SQLite or the development database. Gemini is always mocked.
+- Tests use the separate PostgreSQL test database, never SQLite or the development database. Gemini is always mocked, so no test needs a key or internet.
 - PostgreSQL 18 runs directly on Windows, not in Docker. `psql` is not on PATH: use `C:\Program Files\PostgreSQL\18\bin\psql.exe`.
 - All frontend API calls go in `services/api.js`.
 - Show a date, or get today's date, only with `utils/dates.js`. A `Date` object can move a date by a day.
 - Use colours only by their names in `index.css`, such as `bg-main`. The colours of Tailwind are switched off.
-- On the Ask page, the backend builds the source list from the retrieved records, never from the model's text.
+- On the Ask page, the model only chooses sources by number. The backend builds the source list from the retrieved records, never from the model's text.
 - Do not use pgvector, a separate vector database, or any feature that ties the app to one hosting provider.
 - Never read, print or commit `.env` files.
 - Never print `DOGOVOR_TOKEN` or a list of all environment variables. The token gives access like a password.
+- Never log or print `GEMINI_API_KEY`. It is sent only in a header, never in an address.
 - Never ask the user to paste a secret. Tell them which `.env` variable to set.
 - Use invented demo data in seeds, tests and examples, never real client data.
