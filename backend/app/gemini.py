@@ -3,9 +3,11 @@
 import json
 import logging
 import re
+from array import array
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from math import isfinite
 from typing import Any
 
 import httpx2
@@ -74,9 +76,15 @@ def embed(texts: list[str]) -> list[list[float]]:
     """Return one vector for each text, in the same order."""
 
     def read_vectors(content: Any) -> list[list[float]]:
-        vectors = [[float(number) for number in item["values"]] for item in content["embeddings"]]
+        # "f" is the same type as REAL in the database, which refuses a number that does not fit.
+        # Here a number that is too large becomes infinite, and one that is too small becomes 0.
+        vectors = [
+            array("f", map(float, item["values"])).tolist() for item in content["embeddings"]
+        ]
         if [len(vector) for vector in vectors] != [VECTOR_SIZE] * len(texts):
             raise WrongAnswer("wrong number or size of vectors")
+        if not all(isfinite(sum(vector)) for vector in vectors):
+            raise WrongAnswer("infinite or not a number")
         return vectors
 
     model = f"models/{settings.gemini_embedding_model}"
@@ -166,7 +174,15 @@ def call_gemini[T](name: str, path: str, body: dict, seconds: int, read: Callabl
         problem = response.status_code
     except WrongAnswer as error:
         problem = str(error)
-    except (httpx2.HTTPError, httpx2.InvalidURL, ValueError, KeyError, TypeError) as error:
+    except (
+        httpx2.HTTPError,
+        httpx2.InvalidURL,
+        ValueError,
+        KeyError,
+        TypeError,
+        OverflowError,  # a number with hundreds of digits
+        RecursionError,  # JSON with thousands of levels
+    ) as error:
         problem = type(error).__name__  # never its message
 
     # Raised after the "except", so the error is not linked to the one that knows the key.

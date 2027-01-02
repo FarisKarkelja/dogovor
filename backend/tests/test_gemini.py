@@ -196,6 +196,7 @@ def test_every_code_except_200_is_a_failed_call(gemini, caplog, name, code):
         pytest.param(json.dumps({"error": LEAK}), "KeyError", id="other fields"),
         pytest.param(json.dumps([LEAK]), "TypeError", id="a list"),
         pytest.param("null", "TypeError", id="null"),
+        pytest.param("[" * 200_000, "RecursionError", id="too many levels"),
     ],
 )
 def test_unexpected_content(gemini, caplog, name, content, problem):
@@ -269,6 +270,32 @@ def test_wrong_vectors(gemini, caplog, content, problem):
     gemini.answers = [httpx2.Response(200, json=content)]
 
     assert_unavailable(caplog, "embeddings", f"failed: {problem}")
+
+
+@pytest.mark.parametrize(
+    ("number", "problem"),
+    [
+        ("NaN", "infinite or not a number"),
+        ("-Infinity", "infinite or not a number"),
+        ("1e39", "infinite or not a number"),  # too large for REAL
+        ("1" + "0" * 400, "OverflowError"),  # too large for Python
+    ],
+    ids=["NaN", "-Infinity", "1e39", "401 digits"],
+)
+def test_number_that_cannot_be_saved(gemini, caplog, number, problem):
+    content = embeddings(vector(1)).text.replace("1", number, 1)
+    gemini.answers = [httpx2.Response(200, content=content)]
+
+    assert_unavailable(caplog, "embeddings", f"failed: {problem}")
+
+
+def test_vector_has_the_precision_of_the_database(gemini):
+    gemini.answers = [embeddings([0.1, 1e-50, *[0.5] * 766])]
+
+    [[first, second, *_]] = embed([TEXT])
+
+    assert first == 0.10000000149011612  # the closest REAL
+    assert second == 0  # REAL has no number this small
 
 
 # The answer

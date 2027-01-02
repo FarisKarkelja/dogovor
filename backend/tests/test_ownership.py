@@ -40,10 +40,12 @@ ROUTES = {
     ("GET", "/api/tags/{tag_id}"): None,
     ("PATCH", "/api/tags/{tag_id}"): {"name": "Changed"},
     ("DELETE", "/api/tags/{tag_id}"): None,
+    ("POST", "/api/ask"): {"question": "What about the menu?"},  # its tests are in test_ask.py
 }
 WITH_ID = [(method, path) for method, path in ROUTES if "{" in path]
 LISTS = [path for method, path in ROUTES if method == "GET" and path.endswith("s")]
-CREATES = [path for method, path in ROUTES if method == "POST"]
+# The Ask page creates no record.
+CREATES = [path for method, path in ROUTES if method == "POST" and path != "/api/ask"]
 
 
 def save_records(session, user):
