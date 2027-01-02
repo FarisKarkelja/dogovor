@@ -272,7 +272,7 @@ Other codes: 401 without a valid login, and 422 for a wrong question.
 | `answered` | "Answer", and the text | Sources |
 | `answered_without_sources` | "Answer", and the text | Closest records |
 | `not_found` | "Not found": "Your notes and requests do not seem to have the answer." | Closest records |
-| `unavailable` | "No answer right now": "Google Gemini is not available. These records have words from your question, or a similar meaning." | Matching records |
+| `unavailable` | "No answer right now": "Google Gemini is not available, so you see only what the search found." | Matching records |
 | `limit_reached` | "You asked 50 questions today": "You can ask again within 24 hours. Until then, you see the records with words from your question." | Matching records |
 
 - An empty list says "No record was found": "No note or request has words from your question."

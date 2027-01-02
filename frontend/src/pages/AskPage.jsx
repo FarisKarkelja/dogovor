@@ -21,7 +21,7 @@ const RESULTS = {
   },
   unavailable: {
     title: 'No answer right now',
-    text: 'Google Gemini is not available. These records have words from your question, or a similar meaning.',
+    text: 'Google Gemini is not available, so you see only what the search found.',
     listTitle: 'Matching records',
   },
   limit_reached: {
