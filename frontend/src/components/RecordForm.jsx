@@ -3,11 +3,12 @@ import Button, { ButtonLink } from './Button.jsx'
 // What the forms for all records share: the title, the message for the whole form, "Save" and
 // "Cancel". The children are the fields, and "saving" is what the hook useSave returns.
 // "Cancel" opens the page "cancelTo". A form inside a page has "onCancel" instead, or no "Cancel",
-// and it can leave out the title.
+// and it can leave out the title. "busyWord" is on the button while the form is being saved.
 export default function RecordForm({
   title,
   saving,
   saveWord = 'Save',
+  busyWord = 'Saving…',
   cancelTo,
   onCancel,
   children,
@@ -29,7 +30,7 @@ export default function RecordForm({
       )}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Button type="submit" className="" disabled={isSaving}>
-          {isSaving ? 'Saving…' : saveWord}
+          {isSaving ? busyWord : saveWord}
         </Button>
         {cancelTo && (
           <ButtonLink kind="secondary" to={cancelTo} replace>

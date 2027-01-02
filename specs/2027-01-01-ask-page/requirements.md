@@ -263,7 +263,9 @@ Other codes: 401 without a valid login, and 422 for a wrong question.
 - A form with the title "Ask", one field "Your question" and the button "Ask". A hint says that Google Gemini writes the answer, so use only demo data.
 - While it works, the button is disabled and the page says "Searching your notes and requests…". The browser waits up to 40 seconds for this call, instead of 10.
 - The question stays in the field. A new answer replaces the old one. A refresh clears both.
-- After an answer, the focus moves to its title, so that keyboard and screen reader users find it.
+- After an answer, the focus moves to its title, so that keyboard and screen reader users find it. If the user is already somewhere else, such as in the field, the focus stays there.
+- An empty or too long question shows "Enter a question. It can have at most 500 characters." next to the field.
+- With five links in the menu, the user's name in the top bar shows from 1024 px, instead of 768 px.
 
 | `status` | Title and text | Title of the list |
 |---|---|---|
@@ -273,7 +275,8 @@ Other codes: 401 without a valid login, and 422 for a wrong question.
 | `unavailable` | "No answer right now": "Google Gemini is not available. These records have words from your question, or a similar meaning." | Matching records |
 | `limit_reached` | "You asked 50 questions today": "You can ask again within 24 hours. Until then, you see the records with words from your question." | Matching records |
 
-- An empty list says that no record was found. A user without notes and requests reads that there is nothing to search yet.
+- An empty list says "No record was found": "No note or request has words from your question."
+- A user without notes and requests reads "There is nothing to search yet": "Notes and requests are added on the page of their project. Open a client to find its projects."
 - A request links to its own page, and a note to its project, because a note has no page.
 - Each record shows its type, client, project, title or date, and the start of its text.
 - The answer is shown as plain text with its line breaks, never as HTML or as links.

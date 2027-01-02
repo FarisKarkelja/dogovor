@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router'
 
 import PublicLayout from './components/PublicLayout.jsx'
 import RequireLogin from './components/RequireLogin.jsx'
+import AskPage from './pages/AskPage.jsx'
 import ClientPage from './pages/ClientPage.jsx'
 import ClientsPage from './pages/ClientsPage.jsx'
 import EditClientPage from './pages/EditClientPage.jsx'
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/requests/:id/edit" element={<EditRequestPage />} />
         <Route path="/notes/:id/edit" element={<EditNotePage />} />
         <Route path="/tags" element={<TagsPage />} />
+        <Route path="/ask" element={<AskPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

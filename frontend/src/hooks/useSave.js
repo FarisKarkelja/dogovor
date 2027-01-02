@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router'
 // Checks and saves a form, and then opens another page.
 // "messages" has one text for each field, shown when the field is wrong.
 // "save" gets the values, calls the API and returns the address of the next page.
-// A form that stays on its page has "onSaved" instead of a next page. It gets the form element.
+// A form that stays on its page has "onSaved" instead of a next page. It gets the form element,
+// and what "save" returned.
 // "check" is for a rule that only one form has. It gets the form element too, and returns the
 // names of the fields that are wrong.
 export default function useSave(messages, save, { onSaved, check } = {}) {
@@ -29,9 +30,9 @@ export default function useSave(messages, save, { onSaved, check } = {}) {
     if (wrong.length > 0) return
 
     setIsSaving(true)
-    let nextPage
+    let result
     try {
-      nextPage = await save(readValues(form.current))
+      result = await save(readValues(form.current))
     } catch (error) {
       setErrors(errorsFromApi(error, messages))
       setIsSaving(false)
@@ -42,10 +43,10 @@ export default function useSave(messages, save, { onSaved, check } = {}) {
     if (!form.current) return
     if (onSaved) {
       setIsSaving(false)
-      onSaved(form.current)
+      onSaved(form.current, result)
     } else {
       // The next page replaces the form, so the back button does not return to it.
-      navigate(nextPage, { replace: true })
+      navigate(result, { replace: true })
     }
   }
 
