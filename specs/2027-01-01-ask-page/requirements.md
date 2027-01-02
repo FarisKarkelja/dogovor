@@ -64,7 +64,7 @@ The limits of our project:
 | Gemini 3.5 Flash Lite | 15 | 250,000 | 500 |
 | Gemini Embedding 2 | 100 | 30,000 | 1,000 |
 
-**How a batch counts:** every text in a batch counts as one request. The docs do not say it, so task group 3 checked it.
+**How a batch counts:** every text in a batch counts as one request. The docs do not say it, so task group 4 checked it.
 
 ### Results of the real check
 
@@ -324,7 +324,7 @@ No package is new. In `requirements.txt`, `httpx2` moves from "Tests" to "App".
 
 ## Changes to other documents
 
-Phase 8 is marked as in progress in `roadmap.md` together with this spec. The other changes are made in task group 1b, after the user approves this spec.
+Phase 8 is marked as in progress in `roadmap.md` together with this spec. The other changes are made in task group 2, after the user approves this spec.
 
 - **`tech-stack.md`:**
   - "Ask page (RAG)" gets the decisions above and a link to this spec
@@ -333,7 +333,7 @@ Phase 8 is marked as in progress in `roadmap.md` together with this spec. The ot
   - a new open decision before the Phase 9 spec: how the live Ask page meets Google's terms, with the two options below
 - **`roadmap.md`:** Phase 8 gets its decisions, and Phase 9 gets the notes from "Recorded for later phases" below.
 
-`README.md` and `CLAUDE.md` change in the last task group. `mission.md` does not change.
+`README.md` and `CLAUDE.md` change in the last two task groups. `mission.md` does not change.
 
 ## Recorded for later phases
 
@@ -349,7 +349,7 @@ Phase 8 is marked as in progress in `roadmap.md` together with this spec. The ot
 ## Context
 
 - Two open decisions in `tech-stack.md` are due in this phase: the exact model names, and how sources are found without Gemini. Both are answered above.
-- The user made these decisions on 1 January 2027. The second try after 503 was added on 2 January 2027, as task group 9b.
+- The user made these decisions on 1 January 2027. The second try after 503 was added on 2 January 2027, as task group 11.
 - The Phase 4 spec decided that the search uses the shared ownership query. The Phase 5 spec decided that a note as a source links to its project.
 - Sources: the Gemini pages on [embeddings](https://aistudio.google.com/docs/embeddings), [models](https://aistudio.google.com/docs/models), [pricing](https://aistudio.google.com/docs/pricing), [rate limits](https://aistudio.google.com/docs/rate-limits), [deprecations](https://aistudio.google.com/docs/deprecations), [trying again](https://aistudio.google.com/docs/troubleshooting), the [Interactions API](https://aistudio.google.com/docs/interactions-overview) and the [terms](https://aistudio.google.com/docs/terms). These are the official pages. Google moved them, so the old addresses on `ai.google.dev` lead to them.
 - "Request" means a change request from a client. In the tables about Google's limits, it means a call to Gemini.

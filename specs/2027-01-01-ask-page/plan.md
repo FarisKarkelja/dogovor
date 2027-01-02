@@ -11,27 +11,27 @@ Every group with code is finished only when all tests pass, including those from
 | Claude | The user |
 |---|---|
 | writes the code and the tests, and runs all tests on `dogovor_test` | creates the Gemini key and puts it in `backend/.env` |
-| runs the real checks of groups 3 and 7, after the user agrees | looks at the usage page in Google AI Studio and says how many requests were counted |
+| runs the real checks of groups 4 and 8, after the user agrees | looks at the usage page in Google AI Studio and says how many requests were counted |
 | checks the page with Playwright | logs in by hand in that browser window |
 | checks the files for secrets | runs the migration on the development database, and the search for the key |
 
 Claude never asks for the key and never prints it. The user only says whether a step worked.
 
-## 1a. Close Phase 7
+## 1. Close Phase 7
 
 1. In `roadmap.md`, mark Phase 7 as done.
 2. In the Phase 7 `validation.md`, tick the last three boxes.
 
 **Finished when:** the user has approved the commit.
 
-## 1b. Spec and decisions
+## 2. Spec and decisions
 
 1. Write this spec folder, and mark Phase 8 as in progress in `roadmap.md`.
 2. After the user approves the spec, make the changes to `tech-stack.md` and `roadmap.md` that are listed in `requirements.md`.
 
 **Finished when:** the user has approved the spec, and the other documents agree with it.
 
-## 2. Word search
+## 3. Word search
 
 This part works without Gemini, so it comes first.
 
@@ -44,7 +44,7 @@ This part works without Gemini, so it comes first.
    - `&`, `|`, `!`, `'`, `:` and `\` are normal characters
    - only own records, also if another freelancer's record matches better
 
-## 3. Gemini settings and the embeddings call
+## 4. Gemini settings and the embeddings call
 
 1. Add the three settings, `.env.example` and `gemini.py` with the call for embeddings. Move `httpx2` to "App" in `requirements.txt`.
 2. In `conftest.py`, set an empty key, and make every unexpected call to Gemini fail the test.
@@ -52,7 +52,7 @@ This part works without Gemini, so it comes first.
    - the exact address, header and body, and one vector for each text in the same order
    - the app starts without the three settings, and another model name is used
    - each of these gives `GeminiUnavailable`: no key, no connection, too slow, the codes 400, 401, 403, 429, 500 and 503, an answer that is not JSON, and a wrong number or size of vectors
-   - a failed call is not repeated. Group 9b changes this for 503.
+   - a failed call is not repeated. Group 11 changes this for 503.
    - the key is never in a log, an error or the printed settings, also if the key has a line break
 4. **Real check:** the user puts the key in `backend/.env`. Then Claude runs a small script outside the repo, with invented texts, that prints only numbers:
    - 5 short texts in one call give 5 vectors with 768 numbers
@@ -62,7 +62,7 @@ This part works without Gemini, so it comes first.
 
 If a result is different from the spec, the work stops and the user decides.
 
-## 4. Table for embeddings
+## 5. Table for embeddings
 
 1. Add the model `Embedding` and migration 0003 with its downgrade.
 2. Add tests:
@@ -73,7 +73,7 @@ If a result is different from the spec, the work stops and the user decides.
 3. `test_seed.py` counts the rows of every table, so add the new one there.
 4. The user runs the migration on the development database.
 
-## 5. Keep the embeddings up to date
+## 6. Keep the embeddings up to date
 
 1. Add `services/embeddings.py`: the fingerprint, choosing what is missing, and saving.
 2. Add tests:
@@ -86,7 +86,7 @@ If a result is different from the spec, the work stops and the user decides.
    - nothing is saved if the call fails
    - no transaction is open during the call
 
-## 6. Search by meaning and merging
+## 7. Search by meaning and merging
 
 1. Add the order by meaning, Reciprocal Rank Fusion and the best 5 to `services/search.py`.
 2. Add tests:
@@ -97,18 +97,18 @@ If a result is different from the spec, the work stops and the user decides.
    - fewer than 5 records, and no match by words
    - an outdated embedding is not used, but the record is still found by words
 
-## 7. Answer from the model
+## 8. Answer from the model
 
 1. Add the answer call to `gemini.py`, with the rules from `requirements.md`.
 2. Add tests:
    - the exact address, header and body, with `store: false`, the numbered records and today's date
    - `found` true and false
-   - a blank answer, text that is not JSON, a missing field, and every failure from group 3 give `GeminiUnavailable`
+   - a blank answer, text that is not JSON, a missing field, and every failure from group 4 give `GeminiUnavailable`
    - a missing or wrong `used` counts as an empty list
    - a note with an instruction changes only the data, and the system instruction stays the same
 3. **Real check:** after the user agrees, three questions on the demo data of Lejla. The answers and the numbers must fit the records.
 
-## 8. `POST /api/ask` with fallback
+## 9. `POST /api/ask` with fallback
 
 1. Add `services/ask.py`, `schemas/ask.py` and `routers/ask.py`, and the route in `main.py`.
 2. Add the route to `ROUTES` in `test_ownership.py`. Leave it out of `CREATES` there, because it creates no record.
@@ -129,7 +129,7 @@ If a result is different from the spec, the work stops and the user decides.
    - a note and a request can be added and changed while Gemini fails
 5. Add tests for ownership: the records of another freelancer match better by words and by meaning. They are not in the answer, not in what is sent to Gemini, and get no embedding.
 
-## 9. Limit of 50 questions
+## 10. Limit of 50 questions
 
 1. Add `question_limit.py`, and the status `limit_reached`.
 2. Add tests:
@@ -140,7 +140,7 @@ If a result is different from the spec, the work stops and the user decides.
    - many questions at the same moment never pass the limit
    - old counts are removed from the memory
 
-## 9b. One more try after 503
+## 11. One more try after 503
 
 Added on 2 January 2027, after the first real question got 503. The reason is in `requirements.md`, under "Why one more try after 503".
 
@@ -151,12 +151,12 @@ Added on 2 January 2027, after the first real question got 503. The reason is in
    - 503 and then a good answer: the result is normal, the second call is exactly the same as the first, and the wait between them was 1 second
    - 503 twice gives `GeminiUnavailable`, with two calls and never a third
    - 503 and then another problem gives `GeminiUnavailable`, also with two calls
-   - every other failure from groups 3 and 7 still makes only one call and never waits
+   - every other failure from groups 4 and 8 still makes only one call and never waits
    - the log has one line for each failed try, without the key or a text
 5. Add a test that a question with a second try in both calls counts once toward the 50.
 6. Some older tests use one 503 only as an example of a failed call. They use 500 instead.
 
-## 10. Ask page
+## 12. Ask page
 
 1. Add the call to `services/api.js`, with a time limit of 40 seconds.
 2. Add `AskPage.jsx`, its address and the menu link with an icon.
@@ -164,22 +164,29 @@ Added on 2 January 2027, after the first real question got 503. The reason is in
 
 **Finished when:** the UI checks in `validation.md` pass, and the frontend builds.
 
-## 11. Run instructions
+## 13. Run instructions in `README.md`
+
+`README.md` and `CLAUDE.md` were one group at first, and got one commit each.
 
 1. Update `README.md`:
    - what works now and what is still planned
    - a new step 12, "Turn on the Ask page": create a key in a Google project without billing, put it in `backend/.env`, and what to ask. Without this step, the page shows only matching records.
    - "Update an older copy", because there is a new migration
    - the number of migrations in step 5, the number of tests, and new rows under "If something goes wrong"
-2. Update `CLAUDE.md`:
+
+`.github/workflows/tests.yml` needs no change.
+
+**Finished when:** every new or changed step in `README.md` has been done and works.
+
+## 14. Rules in `CLAUDE.md`
+
+1. Update `CLAUDE.md`:
    - the new files, and that only `gemini.py` calls Google
    - the key is never logged or printed, and tests never call Gemini
    - a change of the embedded text or the vector size makes every embedding outdated
    - the model only chooses sources by number
 
-`.github/workflows/tests.yml` needs no change.
-
-**Finished when:** every new or changed step in `README.md` has been done and works.
+**Finished when:** the file names, functions and commands in `CLAUDE.md` match the real project.
 
 ## After the last group
 

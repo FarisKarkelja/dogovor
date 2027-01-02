@@ -119,10 +119,10 @@ git diff main -- backend/requirements.txt
 ## Scope and documents
 
 - [x] Nothing from Phase 9 or later is included, and nothing from "Out of scope" in `requirements.md`.
-- [x] `requirements.md` has the results of the real check in task group 3.
+- [x] `requirements.md` has the results of the real check in task group 4.
 - [x] `tech-stack.md`, `roadmap.md`, `README.md` and `CLAUDE.md` have the planned changes.
 - [x] Every new or changed step in `README.md` has been done and works.
-- [x] There is at least one approved commit for each task group in `plan.md`.
+- [x] There is one approved commit for each task group in `plan.md`. Results and later fixes have their own commits.
 
 ## Cleanup
 
