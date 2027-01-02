@@ -2,9 +2,9 @@
 
 Dogovor (Bosnian for "agreement") is a client log for freelance web developers. It is a university course project.
 
-**What works now:** you can register, log in and log out, and add, read, change and delete your own clients, projects, change requests, notes and tags. Home shows what is overdue and what is due next, and the Requests page has filters. The pages fit a phone and a desktop screen. A status page shows whether the API and database are running. Every Monday, a weekly email lists your unfinished requests, if you set it up in step 10. An AI agent such as Claude Code can list, add and change your requests and search your notes, if you connect it in step 11. The app is a React frontend, a FastAPI backend and a PostgreSQL database, with demo data. The email is sent by a workflow in n8n, an automation tool. The agent uses an MCP server, which is a part of the backend. MCP is a standard way for AI agents to use other programs.
+**What works now:** you can register, log in and log out, and add, read, change and delete your own clients, projects, change requests, notes and tags. Home shows what is overdue and what is due next, and the Requests page has filters. The pages fit a phone and a desktop screen. A status page shows whether the API and database are running. Every Monday, a weekly email lists your unfinished requests, if you set it up in step 10. An AI agent such as Claude Code can list, add and change your requests and search your notes, if you connect it in step 11. The Ask page answers a question from your own notes and requests and shows its sources, if you turn it on in step 12. The app is a React frontend, a FastAPI backend and a PostgreSQL database, with demo data. The email is sent by a workflow in n8n, an automation tool. The agent uses an MCP server, which is a part of the backend. MCP is a standard way for AI agents to use other programs. The answers on the Ask page come from Google Gemini, an AI model.
 
-**What is planned:** an Ask page that answers from your own notes and requests, and a live version on a public URL. Neither of them exists yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
+**What is planned:** a live version on a public URL. It does not exist yet. See [specs/roadmap.md](specs/roadmap.md) for the plan and the current status.
 
 > **Demo data only.** Use only invented names, emails and notes. Never enter real client data.
 
@@ -23,7 +23,7 @@ node --version
 
 You should see a version from each command: Python `3.14`, Node `v26` and PostgreSQL `18`.
 
-The weekly email in step 10 is optional. Only that step needs Docker Desktop, DBeaver and a Google account. The AI agent in step 11 is optional too, and only that step needs Claude Code.
+The weekly email in step 10 is optional. Only that step needs Docker Desktop and DBeaver. It also needs a Google account. The AI agent in step 11 is optional too, and only that step needs Claude Code. The answers on the Ask page in step 12 are also optional, and need only a Google account.
 
 ## 2. Get the code
 
@@ -99,7 +99,7 @@ You are still in the `backend` folder. Create the tables first:
 .\.venv\Scripts\python -m alembic upgrade head
 ```
 
-You should see `Running upgrade` twice. If you do not see it, the tables were already there.
+You should see `Running upgrade` three times. If you do not see it, the tables were already there.
 
 Then add the demo data:
 
@@ -200,7 +200,7 @@ cd backend
 .\.venv\Scripts\python -m pytest
 ```
 
-The last line should say that every test passed, for example `1060 passed`. The tests use only `dogovor_test`, never your development database.
+The last line should say that every test passed, for example `1396 passed`. The tests use only `dogovor_test`, never your development database. They never call Google Gemini, so they need no key.
 
 To run a single test:
 
@@ -437,6 +437,58 @@ Everything after that is the same as on Windows, from point 3 on.
 
 To use them, keep them ticked too in the list of new servers, and choose **Enable selected**. `/mcp` should then show `context7` and `playwright` as connected.
 
+## 12. Turn on the Ask page
+
+This step is optional. On the Ask page, you ask a question in normal words, and Google Gemini answers it from your own notes and requests. For this, the backend needs a key for Gemini.
+
+- **The app also works without a key.** Then the Ask page gives no answer. It shows only the records that have words from your question.
+- **It is free.** The free tier of Gemini is enough. Billing stays off.
+- **Use only demo data.** The app sends your questions, notes and requests to Google. On the free tier, Google may use them to improve its products, and people may read them.
+
+### How the answer is made
+
+The app searches your notes and requests by words and by meaning, so it also finds a record that says the same thing in other words. It merges both results and takes the best 5 records. A Gemini model then writes the answer only from these records, and the page shows the ones that it used. If they do not have the answer, the page says so.
+
+### Create a key
+
+Google can change these pages, so a button can have a different name.
+
+1. Open https://aistudio.google.com/projects and log in with a Google account. The first time, accept the terms. You should see a project, because Google creates the first one for you. If the list is empty, create a new project there.
+2. Look at **Billing Tier** next to the project. It must be a project without billing. **Set up billing** means that billing is off, so do not click it.
+3. Open https://aistudio.google.com/apikey and click **Create API key**. In the small window, enter a name, choose the project from point 2 and click **Create key**. You should see the new key in the list.
+4. Copy the key. It is secret, so never share it, save it in the project or paste it into a chat.
+
+### Add the key to the backend
+
+1. Open your settings file. From the project folder:
+
+   ```powershell
+   cd backend
+   notepad .env
+   ```
+
+2. Find the line `GEMINI_API_KEY=` and paste the key right after `=`, without spaces or quotation marks. If the line is missing, add it on a new line at the end of the file. Then save. The names of the two models need no changes.
+3. If the backend is running, stop it with Ctrl+C, because it reads this file only when it starts. Return to the project folder with `cd ..`, and start the app as in step 7. You should see `Uvicorn running on http://127.0.0.1:8000`.
+
+Git ignores the `.env` file, so the key is not saved in Git.
+
+### Ask a question
+
+Open http://localhost:5173, log in as `lejla.demo@example.com` and click **Ask** in the menu. Try these questions:
+
+| Question | What you should see |
+|---|---|
+| What did we agree with Nina about the menu? | **Answer**: lunch and dinner are two separate lists, with prices in euros. The note about the menu is under **Sources**. |
+| Koliko košta dostava? | **Answer**: 5 euros, in Bosnian, because the answer is in the language of the question. The note about delivery is under **Sources**. |
+| What did we agree about parking? | **Not found**, because no record says anything about it. Under **Closest records**, you see what the search found. |
+
+Gemini writes each answer again, so the words can be different. Always compare the answer with its sources. Click a request to open it, or a note to open its project.
+
+- **No history:** each question stands alone, and the app does not save questions or answers.
+- **At most 50 questions in 24 hours** for each user, because all users share one free quota. After that, the page shows only matching records.
+
+To turn Gemini off again, delete the key after `GEMINI_API_KEY=` and restart the backend.
+
 ## Update an older copy
 
 Stop the app first. From the project folder, get the new code:
@@ -445,15 +497,16 @@ Stop the app first. From the project folder, get the new code:
 git pull
 ```
 
-**If your copy already has the Log in page,** install the new backend package:
+**If your copy already has the Log in page,** install the backend packages and update the tables:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m alembic upgrade head
 cd ..
 ```
 
-You should see a line that starts with `Successfully installed`. Then start the backend and the frontend again as in step 7. That is all, because there is no new variable or migration.
+The first command shows `Successfully installed`, or only `Requirement already satisfied` if no package is new. After the second, you should see `Running upgrade` once. It adds a table for the Ask page, and your records stay as they are. Then start the backend and the frontend again as in step 7. You do not have to add a new variable. Only answers on the Ask page need one, and step 12 explains it.
 
 **If your copy is from before login was added,** do the rest of this section. Install the new backend packages:
 
@@ -478,13 +531,14 @@ JWT_SECRET=replace-me
 DEMO_PASSWORD=replace-me
 ```
 
-Run the seed again, so that the demo users get your `DEMO_PASSWORD`. This replaces their records, as step 5 explains.
+Update the tables. Then run the seed again, so that the demo users get your `DEMO_PASSWORD`. This replaces their records, as step 5 explains.
 
 ```powershell
+.\.venv\Scripts\python -m alembic upgrade head
 .\.venv\Scripts\python seed.py
 ```
 
-You should see `Demo data created:`. Then install the new frontend packages:
+You should see `Running upgrade` at least once, and then `Demo data created:`. Then install the new frontend packages:
 
 ```powershell
 cd ..\frontend
@@ -493,7 +547,7 @@ npm ci
 
 You should see a line that starts with `added`. Now run the app as in step 7.
 
-**If you also want the weekly email or an AI agent,** do step 10 or step 11 after that. Both are optional.
+**If you also want the weekly email, an AI agent or answers on the Ask page,** do step 10, 11 or 12 after that. All three are optional.
 
 ## If something goes wrong
 
@@ -509,7 +563,7 @@ You should see a line that starts with `added`. Now run the app as in step 7.
 | **Too many attempts** | Wait 15 minutes, or restart the backend. This happens after 5 wrong logins with one email. |
 | `Not authenticated` on http://localhost:8000/docs | The token is missing, wrong or older than 8 hours. Reloading the page also removes it. Log in again as in step 8. If you see **Logout** after you click **Authorize**, click it first, then paste the new token. |
 | `No module named 'mcp'` | A new backend package is missing. Install it as in "Update an older copy", then start the backend again. |
-| `relation "users" does not exist`, or the same with another table | The tables are missing. Run the first command in step 5. |
+| `relation "users" does not exist`, or the same with another table, such as `embeddings` | The tables are missing or too old. Run the first command in step 5. |
 | `Found another Vite dev process for this project` | The frontend is already running in another window. Stop it there. |
 | `Port 5173 is already in use` | Another program uses this port, for example another copy of this project. Stop it there. |
 | `Tests refuse to run` | `TEST_DATABASE_URL` in `backend/.env` must end in `dogovor_test`. |
@@ -524,3 +578,11 @@ You should see a line that starts with `added`. Now run the app as in step 7.
 | `Unable to connect to the remote server` after the token commands | The backend is not running. Start it (step 7, window 1), then run the commands again (step 11). |
 | `/mcp` shows `dogovor` as failed, or you see `Missing environment variables: DOGOVOR_TOKEN` | Check that the backend is running (step 7, window 1). If it is, the token is missing, wrong or too old. Close Claude Code, run the token commands again (step 11), and start Claude Code from the same window. |
 | `/mcp` does not show `dogovor` | Start Claude Code in the project folder. If you refused the server before, run `claude mcp reset-project-choices` in PowerShell, then start Claude Code again. |
+| The Ask page says **No answer right now** | The backend window has a line that starts with `Gemini`. Find it in the rows below. |
+| `call not made: no usable key` | `GEMINI_API_KEY` in `backend/.env` is empty, or it has a space or another wrong character. Add the key as in step 12, then restart the backend. |
+| `call failed: 400`, `401` or `403` | Google does not accept the key. A new key can need a minute before it works. Then check that you copied the whole key. If it still fails, create a new one (step 12). Restart the backend after each change. |
+| `call failed: 404` | The name of a model is wrong. Compare the two names in `backend/.env` with `backend/.env.example`, then restart the backend. |
+| `call failed: 429` | The free quota is used up. Wait a minute and ask again. If it still fails, the quota for the day is used up. It starts again at midnight Pacific time, which is usually 9:00 in Sarajevo. Do not turn on billing. |
+| `call failed: 500` or `503` | Gemini has a problem or too much work right now. Ask again in a few minutes. |
+| `call failed:` with a word such as `ConnectError` or `ReadTimeout` | Gemini did not answer, or its answer was wrong. Check your internet connection, then ask again. |
+| **You asked 50 questions today** | Wait, at most 24 hours, or restart the backend. Until then, the page shows only matching records. |
