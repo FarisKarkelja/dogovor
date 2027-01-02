@@ -42,7 +42,7 @@ os.environ["GEMINI_ANSWER_MODEL"] = "gemini-3.5-flash-lite"
 # PostgreSQL stops a call that waits too long for a lock, so a failed test never hangs.
 os.environ["PGOPTIONS"] = "-c lock_timeout=10s"
 
-from app import login_limit  # noqa: E402
+from app import login_limit, question_limit  # noqa: E402
 from app.database import engine, get_session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
@@ -55,6 +55,12 @@ from records import new_user  # noqa: E402
 def no_login_attempts():
     """Every test starts without counted logins."""
     login_limit.attempts.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_counted_questions():
+    """Every test starts without counted questions."""
+    question_limit.questions.clear()
 
 
 @pytest.fixture(autouse=True)

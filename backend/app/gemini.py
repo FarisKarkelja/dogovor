@@ -156,9 +156,14 @@ def read_answer(interaction: Any) -> Answer:
     return Answer(found, text.strip(), used if isinstance(used, list) else [])
 
 
+def has_usable_key() -> bool:
+    """Without one, no call is made."""
+    return USABLE_KEY.fullmatch(settings.gemini_api_key.get_secret_value()) is not None
+
+
 def call_gemini[T](name: str, path: str, body: dict, seconds: int, read: Callable[[Any], T]) -> T:
     """Make one call, and return what `read` finds in the answer. A failed call is not repeated."""
-    if not USABLE_KEY.fullmatch(settings.gemini_api_key.get_secret_value()):
+    if not has_usable_key():
         logger.warning("Gemini %s call not made: no usable key", name)
         raise GeminiUnavailable
 

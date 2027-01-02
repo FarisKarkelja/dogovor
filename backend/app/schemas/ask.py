@@ -34,6 +34,8 @@ class FoundRecord(BaseModel):
 
 
 class AnswerDetails(BaseModel):
-    status: Literal["answered", "answered_without_sources", "not_found", "unavailable"]
+    status: Literal[
+        "answered", "answered_without_sources", "not_found", "unavailable", "limit_reached"
+    ]
     answer: str | None
     records: list[FoundRecord]

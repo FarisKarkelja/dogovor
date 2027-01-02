@@ -6,13 +6,19 @@ The parts have their own tests, in test_search.py, test_embeddings.py and test_g
 import json
 import logging
 import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Barrier
+from types import SimpleNamespace
 
 import httpx2
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import func, select, text
 
+from app import question_limit
 from app.config import settings
 from app.database import engine
 from app.models import Note
@@ -376,10 +382,139 @@ def test_refused_question_is_not_repeated(me, gemini, three, body, place):
     assert gemini.calls == []
 
 
+# The limit of 50 questions in 24 hours
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """A clock for the question limit that moves only when a test moves it."""
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("app.question_limit.monotonic", lambda: clock.now)
+    return clock
+
+
+def fail(_):
+    return httpx2.Response(503)
+
+
+def ask_while_gemini_fails(me, gemini, times=1):
+    """Return each status: "unavailable" if Gemini was called, or "limit_reached"."""
+    gemini.answers = [fail] * times
+    return [ask(me).json()["status"] for _ in range(times)]
+
+
+def use_all_questions(user):
+    assert all(question_limit.start_question(user.id) for _ in range(50))
+
+
+def test_after_50_answers_there_is_only_the_word_search_and_no_call(me, gemini, matching):
+    gemini.answers = [by_place, lambda _: answer()] * 50
+    assert [ask(me).json()["status"] for _ in range(50)] == ["answered"] * 50
+    assert len(gemini.calls) == 100  # two calls, but still one question
+
+    # The merged order would be another one, because the request is far away by meaning.
+    assert_result(ask(me), "limit_reached", matching)
+
+    assert len(gemini.calls) == 100
+
+
+def test_there_is_room_again_when_the_oldest_question_is_24_hours_old(me, gemini, three, clock):
+    start = clock.now
+    for minute in range(50):
+        clock.now = start + minute * 60
+        assert ask_while_gemini_fails(me, gemini) == ["unavailable"]
+
+    # Refused questions do not count, so they do not make the wait longer.
+    clock.now = start + 24 * 60 * 60 - 1
+    assert ask_while_gemini_fails(me, gemini, times=10) == ["limit_reached"] * 10
+
+    # Only the oldest question is gone now, so there is room for one more.
+    clock.now = start + 24 * 60 * 60
+    assert ask_while_gemini_fails(me, gemini, times=2) == ["unavailable", "limit_reached"]
+
+
+def test_limit_of_one_user_does_not_affect_another(
+    me, session, freelancer, other_freelancer, gemini, three
+):
+    save(session, new_note(project=shop_of(user=other_freelancer)))
+    they = log_in_as(other_freelancer)
+    use_all_questions(freelancer)
+
+    assert ask_while_gemini_fails(me, gemini) == ["limit_reached"]
+    assert ask_while_gemini_fails(they, gemini, times=51) == ["unavailable"] * 50 + [
+        "limit_reached"
+    ]
+
+
+def test_question_counts_once_and_before_its_first_call(me, freelancer, gemini, three):
+    counted = []
+
+    def look(answer_of_gemini):
+        def wait(request):
+            counted.append(len(question_limit.questions[freelancer.id]))
+            return answer_of_gemini(request)
+
+        return wait
+
+    for answers in [[fail], [by_place, fail], [by_place, lambda _: answer()]]:
+        gemini.answers = [look(answer_of_gemini) for answer_of_gemini in answers]
+        ask(me)
+
+    assert counted == [1, 2, 2, 3, 3]
+    assert len(question_limit.questions[freelancer.id]) == 3
+
+
+@pytest.mark.parametrize("used", [0, 50])
+def test_question_without_a_call_does_not_count(
+    me, session, freelancer, gemini, shop, monkeypatch, used
+):
+    if used:
+        use_all_questions(freelancer)
+
+    assert_result(ask(me), "not_found", [])  # no records yet
+    assert ask(me, "").status_code == 422
+    note = save(session, new_note(project=shop, content="The menu."))
+    for bad_key in ["", "invented\nkey"]:
+        monkeypatch.setattr(settings, "gemini_api_key", SecretStr(bad_key))
+        assert_result(ask(me), "unavailable", note)
+
+    assert len(question_limit.questions.get(freelancer.id, [])) == used
+    assert gemini.calls == []
+
+
+def test_old_questions_are_removed_for_all_users(clock):
+    for user_id in [1, 2, 3]:
+        question_limit.start_question(user_id)
+
+    clock.now += 24 * 60 * 60
+    question_limit.start_question(4)
+
+    assert question_limit.questions == {4: [clock.now]}
+
+
+def test_question_limit_does_not_follow_the_time_of_the_computer():
+    assert question_limit.monotonic is time.monotonic
+
+
+def test_counting_questions_is_safe_when_threads_interrupt_each_other():
+    # Python now changes threads as often as it can. Without the lock, most rounds fail.
+    normal_interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        with ThreadPoolExecutor(20) as pool:
+            for _ in range(100):
+                question_limit.questions.clear()
+                assert sum(pool.map(question_limit.start_question, [1] * 70)) == 50
+    finally:
+        sys.setswitchinterval(normal_interval)
+
+
 # Ownership
 
 
-@pytest.mark.parametrize("case", ["answered", "no key", "embeddings fail", "answer fails"])
+@pytest.mark.parametrize(
+    "case", ["answered", "no key", "limit reached", "embeddings fail", "answer fails"]
+)
 def test_only_own_records_even_if_another_freelancers_match_better(
     me, session, freelancer, other_freelancer, gemini, shop, monkeypatch, case
 ):
@@ -399,19 +534,23 @@ def test_only_own_records_even_if_another_freelancers_match_better(
     gemini.answers = {
         "answered": [by_place, answer(used=[1, 2, 3, 4, 5])],
         "no key": [],
+        "limit reached": [],
         "embeddings fail": [httpx2.Response(503)],
         "answer fails": [by_place, httpx2.Response(503)],
     }[case]
     if case == "no key":
         monkeypatch.setattr(settings, "gemini_api_key", SecretStr(""))
+    if case == "limit reached":
+        use_all_questions(freelancer)
 
     response = ask(me)
 
-    assert response.json()["status"] == ("answered" if case == "answered" else "unavailable")
+    statuses = {"answered": "answered", "limit reached": "limit_reached"}
+    assert response.json()["status"] == statuses.get(case, "unavailable")
     assert response.json()["records"] == own
     sent = "".join(json.dumps(json.loads(call.content)) for call in gemini.calls)
     assert "Secret" not in sent
-    assert ("The menu. Place 3" in sent) is (case != "no key")
+    assert ("The menu. Place 3" in sent) is (case not in ("no key", "limit reached"))
     saved = {(row.note_id, row.request_id) for row in all_rows(session)["embeddings"]}
     has_embeddings = case in ("answered", "answer fails")
     assert saved == ({(own[0]["id"], None), (None, own[1]["id"])} if has_embeddings else set())
@@ -481,3 +620,21 @@ def test_note_and_request_can_be_saved_while_gemini_fails(saved, gemini, failing
     rows = saved_rows()
     assert {row.content for row in rows["notes"]} == {"New note", "Changed note"}
     assert {row.title for row in rows["requests"]} == {"New title", "Changed title"}
+
+
+def test_many_questions_at_the_same_moment_never_pass_the_limit(saved, gemini):
+    user = saved.client.user
+    for _ in range(45):
+        question_limit.start_question(user.id)
+    gemini.answers = [fail] * 20
+    all_are_ready = Barrier(20, timeout=10)
+
+    def wait_and_ask(client):
+        all_are_ready.wait()
+        return ask(client).json()["status"]
+
+    with ThreadPoolExecutor(20) as pool:
+        statuses = list(pool.map(wait_and_ask, [log_in_as(user) for _ in range(20)]))
+
+    assert sorted(statuses) == ["limit_reached"] * 15 + ["unavailable"] * 5
+    assert len(gemini.calls) == 5
