@@ -35,6 +35,15 @@ export function TagsIcon() {
   )
 }
 
+export function AskIcon() {
+  return (
+    <Icon>
+      <path d="M4 4h16v13h-8l-4 4v-4H4z" />
+      <path d="M8 9h8M8 13h5" />
+    </Icon>
+  )
+}
+
 function Icon({ children }) {
   return (
     <svg

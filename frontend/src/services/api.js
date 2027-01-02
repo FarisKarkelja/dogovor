@@ -158,6 +158,13 @@ export async function deleteTag(id) {
   return callWithToken(`/api/tags/${checkId(id)}`, { method: 'DELETE' })
 }
 
+// The result has status, answer and records. Without an answer from Gemini, "answer" is null.
+// A record has type, id, title, text, agreed_on, project and client. The title of a note and the
+// date of a request are null. Gemini can be slow, so this call may take longer than the others.
+export function askQuestion(question) {
+  return callWithToken('/api/ask', { ...withJson('POST', { question }), timeLimit: 40000 })
+}
+
 // An id can come from the address, so it can be any text. Only a whole number goes into a path.
 // Anything else is a record that does not exist, the same as a 404 from the API.
 function checkId(id) {
@@ -190,11 +197,12 @@ function withJson(method, body) {
 
 // Returns the JSON of a successful answer, or null if it has no body, as after a delete.
 // Throws an error with a message for the user, and with the status code if the API answered.
-// A 422 also has the names of the wrong fields.
-async function call(path, options) {
+// A 422 also has the names of the wrong fields. "timeLimit" is in milliseconds.
+async function call(path, { timeLimit = 10000, ...options }) {
   let response, answer
   try {
-    response = await fetch(`${API_URL}${path}`, { ...options, signal: AbortSignal.timeout(10000) })
+    const signal = AbortSignal.timeout(timeLimit)
+    response = await fetch(`${API_URL}${path}`, { ...options, signal })
     answer = response.status === 204 ? null : await response.json()
   } catch {
     throw new Error('The API is not available. Try again in a moment.')

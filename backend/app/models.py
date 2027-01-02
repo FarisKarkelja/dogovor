@@ -1,6 +1,8 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
+    ARRAY,
+    REAL,
     CheckConstraint,
     Column,
     DateTime,
@@ -189,3 +191,30 @@ class Tag(IdAndTimestamps, Base):
     requests: Mapped[list["Request"]] = relationship(
         secondary=request_tags, back_populates="tags", passive_deletes=True
     )
+
+
+class Embedding(IdAndTimestamps, Base):
+    """The meaning of one note or request as numbers, for the search of the Ask page.
+
+    Note and Request have no relationship back to it, so they never load or change it.
+    """
+
+    __tablename__ = "embeddings"
+    __table_args__ = (
+        CheckConstraint("num_nonnulls(note_id, request_id) = 1", name="exactly_one_record"),
+        not_blank("fingerprint"),
+    )
+
+    # The index of each unique constraint also covers the foreign key.
+    note_id: Mapped[int | None] = mapped_column(
+        ForeignKey("notes.id", ondelete="CASCADE"), unique=True
+    )
+    request_id: Mapped[int | None] = mapped_column(
+        ForeignKey("requests.id", ondelete="CASCADE"), unique=True
+    )
+    # A hash of what the vector was made from. If it is different now, the vector is outdated.
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    vector: Mapped[list[float]] = mapped_column(ARRAY(REAL))
+
+    note: Mapped["Note | None"] = relationship()
+    request: Mapped["Request | None"] = relationship()

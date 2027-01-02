@@ -11,7 +11,15 @@ from app.database import engine
 from app.models import Base, Client, Note, Project, Request, Tag, User, request_tags
 from app.security import password_matches
 from helpers import log_in_as
-from records import new_client, new_note, new_project, new_request, new_tag, new_user
+from records import (
+    new_client,
+    new_embedding,
+    new_note,
+    new_project,
+    new_request,
+    new_tag,
+    new_user,
+)
 
 # The table under "Demo data" in the Phase 2 spec.
 LEJLA = {"clients": 3, "projects": 4, "requests": 8, "notes": 6, "tags": 5, "request_tags": 10}
@@ -25,6 +33,8 @@ TOTAL = {
     "tags": 7,
     "request_tags": 12,
 }
+# The seed creates no embeddings, because the first question on the Ask page does.
+ROWS = TOTAL | {"embeddings": 0}
 
 is_overdue = (Request.due_date < func.current_date()) & (Request.status != "done")
 
@@ -36,6 +46,8 @@ def all_rows(session):
     """
 
     def printable(value):
+        if isinstance(value, list):  # a vector, which could not be in a set
+            return tuple(value)
         return hash(value) if str(value).startswith("$argon2") else value
 
     return {
@@ -80,7 +92,7 @@ def add_other_user(session, email):
     user = new_user(email=email, name="Lejla Demo")  # the same name as a demo user
     project = new_project(client=new_client(user=user))
     session.add(new_request(project=project, tags=[new_tag(user=user)]))
-    session.add(new_note(project=project))
+    session.add(new_embedding(note=new_note(project=project)))
     session.flush()
 
 
@@ -89,7 +101,7 @@ def test_counts_match_the_spec(session):
 
     assert owned_by(session, "lejla.demo@example.com") == LEJLA
     assert owned_by(session, "marko.demo@example.com") == MARKO
-    assert row_counts(session) == TOTAL
+    assert row_counts(session) == ROWS
     assert created == TOTAL
 
 
@@ -98,12 +110,13 @@ def test_second_run_starts_again_with_the_same_data(session):
     session.execute(update(Client).values(name="Changed"))
     session.execute(delete(Note))
     project_id = session.scalar(select(func.min(Project.id)))
-    session.add(new_request(project_id=project_id, title="Added by hand"))
+    request = new_request(project_id=project_id, title="Added by hand")
+    session.add(new_embedding(request=request))
     session.flush()
 
     seed.seed(session)
 
-    assert row_counts(session) == TOTAL
+    assert row_counts(session) == ROWS
     assert "Changed" not in session.scalars(select(Client.name)).all()
     assert "Added by hand" not in session.scalars(select(Request.title)).all()
 
@@ -120,7 +133,7 @@ def test_only_the_two_demo_users_are_deleted(session):
     after = all_rows(session)
     for table, rows in before.items():
         assert rows <= after[table]  # every row is still there, with the same values
-        assert len(after[table]) == len(rows) + TOTAL[table]
+        assert len(after[table]) == len(rows) + ROWS[table]
 
 
 def test_overdue_requests(session):
@@ -320,7 +333,7 @@ def test_command_saves_the_data_and_prints_the_counts(real_commits, capsys):
     seed.main()
 
     with Session(engine) as session:
-        assert row_counts(session) == TOTAL
+        assert row_counts(session) == ROWS
     output = capsys.readouterr().out
     for table, count in TOTAL.items():
         assert f"  {table}: {count}\n" in output

@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import settings
 from app.database import engine
 from app.mcp.tools import server as mcp_server
-from app.routers import auth, clients, notes, projects, requests, tags
+from app.routers import ask, auth, clients, notes, projects, requests, tags
 from app.services.errors import Conflict, NotFound, TooManyAttempts, WrongLogin
 
 # The services know nothing about HTTP, so their errors get a status code here.
@@ -42,6 +42,7 @@ app.include_router(projects.router)
 app.include_router(requests.router)
 app.include_router(notes.router)
 app.include_router(tags.router)
+app.include_router(ask.router)
 # One route, because a mount at "/" would change how the API answers a wrong address or method.
 app.add_route("/mcp", mcp_app)
 

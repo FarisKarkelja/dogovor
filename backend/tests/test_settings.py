@@ -50,3 +50,37 @@ def test_app_starts_without_the_demo_password(monkeypatch):
     load_settings()
 
     assert "demo_password" not in Settings.model_fields
+
+
+def test_app_starts_without_the_gemini_settings(monkeypatch):
+    for name in ["GEMINI_API_KEY", "GEMINI_EMBEDDING_MODEL", "GEMINI_ANSWER_MODEL"]:
+        monkeypatch.delenv(name)
+
+    settings = load_settings()
+
+    assert settings.gemini_api_key.get_secret_value() == ""
+    assert settings.gemini_embedding_model == "gemini-embedding-2"
+    assert settings.gemini_answer_model == "gemini-3.5-flash-lite"
+
+
+def test_gemini_models_can_be_changed(monkeypatch):
+    monkeypatch.setenv("GEMINI_EMBEDDING_MODEL", "other-embedding-model")
+    monkeypatch.setenv("GEMINI_ANSWER_MODEL", "other-answer-model")
+
+    settings = load_settings()
+
+    assert settings.gemini_embedding_model == "other-embedding-model"
+    assert settings.gemini_answer_model == "other-answer-model"
+
+
+@pytest.mark.parametrize("key", ["invented-gemini-key", "invented-\ngemini-key"])
+def test_gemini_key_is_not_printed(monkeypatch, key):
+    monkeypatch.setenv("GEMINI_API_KEY", key)
+
+    settings = load_settings()
+
+    is_loaded = settings.gemini_api_key.get_secret_value() == key
+    printed = f"{settings} {settings!r} {settings.model_dump()} {settings.model_dump_json()}"
+    assert is_loaded
+    assert "gemini_api_key" in printed
+    assert "gemini-key" not in printed

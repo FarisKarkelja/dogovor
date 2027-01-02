@@ -2,7 +2,7 @@ import { NavLink } from 'react-router'
 
 import { logOut, useAuth } from '../stores/auth.js'
 import Button from './Button.jsx'
-import { ClientsIcon, HomeIcon, RequestsIcon, TagsIcon } from './Icons.jsx'
+import { AskIcon, ClientsIcon, HomeIcon, RequestsIcon, TagsIcon } from './Icons.jsx'
 
 // A link stays active on the pages under its address, such as /clients/7. Home has none.
 const LINKS = [
@@ -10,6 +10,7 @@ const LINKS = [
   { to: '/requests', word: 'Requests', Icon: RequestsIcon },
   { to: '/clients', word: 'Clients', Icon: ClientsIcon },
   { to: '/tags', word: 'Tags', Icon: TagsIcon },
+  { to: '/ask', word: 'Ask', Icon: AskIcon },
 ]
 
 // The frame for logged-in users. It has no card, because each page has its own cards.
@@ -22,7 +23,8 @@ export default function AppLayout({ children }) {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 pt-4">
           <h1 className="text-section font-bold text-main">dogovor</h1>
           <Menu />
-          <p className="hidden min-w-0 flex-1 truncate text-right text-quiet md:block">
+          {/* Next to the menu, a small desktop or a tablet has no space for the name. */}
+          <p className="hidden min-w-0 flex-1 truncate text-right text-quiet lg:block">
             {user?.name}
           </p>
           <Button kind="secondary" className="shrink-0" onClick={logOut}>

@@ -1,6 +1,6 @@
 """Valid example records. A test changes only the values that it is about."""
 
-from app.models import Client, Note, Project, Request, Tag, User
+from app.models import Client, Embedding, Note, Project, Request, Tag, User
 
 
 def new_user(**values) -> User:
@@ -54,3 +54,10 @@ def new_tag(**values) -> Tag:
     if not values.keys() & {"user", "user_id"}:
         defaults["user"] = new_user()
     return Tag(**defaults | values)
+
+
+def new_embedding(**values) -> Embedding:
+    defaults = {"fingerprint": "0" * 64, "vector": [0.5, -0.25]}
+    if not values.keys() & {"note", "note_id", "request", "request_id"}:
+        defaults["note"] = new_note()
+    return Embedding(**defaults | values)
